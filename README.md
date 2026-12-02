@@ -12,10 +12,11 @@ Sekvencijalna 2D simulacija nekompresibilnog fluida u C++17. Projekat koristi PI
 - Fluid-air velocity extrapolation
 - Validacija ulaznih parametara
 - CTest correctness testovi i sekvencijalni benchmarki
+- Referentni benchmark (`--reference`) sa fiksnim seedom i kontrolnim brojevima
 - SFML real-time viewer sa smooth water renderingom
 - Python/Matplotlib alat za CSV analizu i animacije
 
-Fizika je namjerno sekvencijalna. OpenMP, SIMD i CUDA nisu uključeni.
+Fizika je namjerno sekvencijalna. OpenMP i SIMD su dostupni samo kao CMake opcije (isključene po zadanom, vidi odjeljak "CMake opcije"), a u kodu još nema OpenMP direktiva. CUDA nije uključena.
 
 ## Struktura
 
@@ -25,6 +26,7 @@ src/                     simulacija, solver, benchmark i SFML viewer
 shaders/water.frag       GLSL shader za vodu
 visualization/           Python/Matplotlib vizualizacija
 benchmarks/              benchmark CSV rezultati
+scripts/                 pomoćne skripte (resolve-uprof.ps1 za AMD uProf)
 docs/                    dokumentacija i analiza performansi
 CMakeLists.txt           CMake konfiguracija
 ```
@@ -48,7 +50,6 @@ mingw-w64-ucrt-x86_64-sfml
 $env:Path = "C:/msys64/ucrt64/bin;C:/msys64/usr/bin;C:/Program Files/CMake/bin;" + $env:Path
 
 cmake -S . -B build -G "MinGW Makefiles" `
-  -DCMAKE_BUILD_TYPE=Release `
   -DCMAKE_CXX_COMPILER="C:/msys64/ucrt64/bin/g++.exe" `
   -DCMAKE_MAKE_PROGRAM="C:/msys64/ucrt64/bin/mingw32-make.exe" `
   -DCMAKE_PREFIX_PATH="C:/msys64/ucrt64"
@@ -56,7 +57,19 @@ cmake -S . -B build -G "MinGW Makefiles" `
 cmake --build build --parallel 2
 ```
 
+Zadani build je `RelWithDebInfo` (`-O2 -g -DNDEBUG -fno-omit-frame-pointer`), pa nije potrebno zadavati `-DCMAKE_BUILD_TYPE`. U ispisu konfiguracije treba pisati `Build type: RelWithDebInfo`. Ako se `-DCMAKE_BUILD_TYPE` ipak zada, zadana vrijednost se pregazi, pa se mjerenja i profiliranje ne bi radili na istom buildu kao kod ostalih članova tima.
+
 Ako SFML nije pronađen, CMake i dalje može izgraditi `fluid_sim`, ali neće kreirati `fluid_viewer` target.
+
+## CMake opcije
+
+Sve opcije su isključene po zadanom. Uključuju se pri konfiguraciji, npr. `-DUSE_OPENMP=ON`, a `build` folder je najbolje obrisati pri promjeni opcija.
+
+| Opcija | Šta radi | Napomena |
+|---|---|---|
+| `USE_OPENMP` | Dodaje `-fopenmp` | U kodu još nema `#pragma omp`, pa ubrzanja nema. Brojke su identične zadanom buildu. |
+| `USE_NATIVE` | Dodaje `-march=native` | Brojke se malo razlikuju od zadanog builda (npr. `divAfter` 1.20714 → 1.20717), pa se kontrolni brojevi porede s tolerancijom. |
+| `USE_GPROF` | Dodaje `-pg` | Sama opcija nije testirana. Ručni `-pg` build na MinGW-u daje prazan gprof profil, pa se za profiliranje koristi AMD uProf (vidi `docs/04-Performansa-Evaluacija/01-Profiliranje-i-specifikacije.md`). |
 
 ## Testovi
 
@@ -65,7 +78,7 @@ Ako SFML nije pronađen, CMake i dalje može izgraditi `fluid_sim`, ali neće kr
 ctest --test-dir build --output-on-failure
 ```
 
-Testovi provjeravaju broj i raspodjelu čestica, granice posude, gravitaciju, divergenciju, Poisson residual, stabilnost na više rezolucija, determinističnost, PIC/FLIP blending, validaciju konfiguracije i čišćenje starih CSV frameova.
+Očekuje se 11/11. Testovi provjeravaju broj i raspodjelu čestica, granice posude, gravitaciju, divergenciju, Poisson residual, stabilnost na više rezolucija, determinističnost, PIC/FLIP blending, validaciju konfiguracije i čišćenje starih CSV frameova.
 
 ## SFML real-time viewer
 
@@ -128,6 +141,16 @@ Rezultati se upisuju u:
 - `benchmarks/benchmark_summary.csv`
 
 Benchmark mjeri particle-to-grid, gravity, pressure solve, grid-to-particle i advekciju. SFML rendering nije uključen.
+
+### Referentni benchmark
+
+Referentni benchmark služi za poređenje verzija koda (v0, v1, v2...). Mreža je 128x128, 200 koraka, seed 42, 13137 čestica, a vrijeme je medijan od 5 ponavljanja:
+
+```powershell
+./build/fluid_sim.exe --reference --version v0-naive --repeats 5
+```
+
+Ispiše se rezultat i jedan red se dopisuje u `benchmarks/reference.csv`. Ispiše se i kontrolni broj (prosječna pozicija čestica i kineticka energija). Sekvencijalne verzije moraju dati iste kontrolne brojeve kao v0, a paralelne smiju imati malo odstupanje. Pravila mjerenja (punjač, zatvoreni programi, pauziran OneDrive), tabela rezultata i imena grana i tagova su u `docs/04-Performansa-Evaluacija/`.
 
 ## Python vizualizacija
 
