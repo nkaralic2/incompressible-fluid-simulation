@@ -2,15 +2,18 @@
  * @file main.cpp
  * @brief Entry point for the PIC/FLIP incompressible fluid simulator.
  *
- * Supports three modes:
+ * Supports four modes:
  *   1. Default simulation (dam-break, 128x128, 500 steps)
  *   2. Benchmark mode (multiple configurations)
  *   3. Test mode (correctness validation)
+ *   4. Reference benchmark (fixed, reproducible configuration)
  *
  * Usage:
  *   fluid_sim                       — Run default simulation
  *   fluid_sim --benchmark           — Run benchmark suite
  *   fluid_sim --test                — Run correctness tests
+ *   fluid_sim --reference --version v0-naive --repeats 5
+ *                                   — Run the fixed reference benchmark
  *   fluid_sim --nx 64 --ny 64 --steps 200 --alpha 0.95  — Custom config
  *   fluid_sim --no-output           — Disable file output
  */
@@ -57,6 +60,7 @@ Benchmark runBenchmarked(SimConfig& cfg) {
         auto tP2G_start = Benchmark::now();
         sim.particleToGrid();
         sim.updateCellTypes();
+        sim.extrapolateVelocities();
         sim.savePreviousVelocities();
         auto tP2G_end = Benchmark::now();
         timing.particleToGrid_ms = Benchmark::elapsedMs(tP2G_start, tP2G_end);
@@ -628,6 +632,9 @@ int main(int argc, char* argv[]) {
     bool benchmarkMode = false;
     bool testMode = false;
     bool doBenchmarkTiming = false;
+    bool referenceMode = false;
+    std::string versionLabel = "v0-naive";
+    int repeats = 5;
 
     // Parse command-line arguments
     for (int i = 1; i < argc; ++i) {
@@ -639,6 +646,12 @@ int main(int argc, char* argv[]) {
             testMode = true;
         } else if (arg == "--timed") {
             doBenchmarkTiming = true;
+        } else if (arg == "--reference") {
+            referenceMode = true;
+        } else if (arg == "--version" && i + 1 < argc) {
+            versionLabel = argv[++i];
+        } else if (arg == "--repeats" && i + 1 < argc) {
+            repeats = std::stoi(argv[++i]);
         } else if (arg == "--no-output") {
             cfg.enableOutput = false;
         } else if (arg == "--nx" && i + 1 < argc) {
@@ -667,6 +680,9 @@ int main(int argc, char* argv[]) {
                       << "  --benchmark         Run benchmark suite\n"
                       << "  --test              Run correctness tests\n"
                       << "  --timed             Run with per-step timing\n"
+                      << "  --reference         Run the fixed reference benchmark\n"
+                      << "  --version NAME      Label for the reference row (default: v0-naive)\n"
+                      << "  --repeats N         Reference benchmark repeats (default: 5)\n"
                       << "  --no-output         Disable file output\n"
                       << "  --nx N              Grid cells in X (default: 128)\n"
                       << "  --ny N              Grid cells in Y (default: 128)\n"
@@ -694,6 +710,13 @@ int main(int argc, char* argv[]) {
 
     if (testMode) {
         return runTests();
+    }
+
+    if (referenceMode) {
+        ReferenceResult result = runReferenceBenchmark(versionLabel, repeats);
+        printReferenceResult(result);
+        appendReferenceCSV(result, "benchmarks/reference.csv");
+        return result.controlStable ? 0 : 3;
     }
 
     if (benchmarkMode) {

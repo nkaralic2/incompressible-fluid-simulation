@@ -11,6 +11,7 @@
 
 #include <cmath>
 #include <algorithm>
+#include <cstdint>
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -213,7 +214,7 @@ void FLIPSimulator::step(float dt) {
 
 void FLIPSimulator::run() {
     if (config.enableOutput && config.outputInterval > 0) {
-    prepareParticleOutput(config.outputDir);
+        prepareParticleOutput(config.outputDir);
     }
 
     for (int s = 0; s < config.numSteps; ++s) {
@@ -364,102 +365,82 @@ void FLIPSimulator::updateCellTypes() {
     }
 }
 
-void FLIPSimulator::extrapolateVelocities() {
-    for (int layer = 0; layer < 3; ++layer) {
-    for (int j = 0; j < grid.NY; ++j) {
-        for (int i = 0; i <= grid.NX; ++i) {
-                const int face = grid.uIndex(i, j);
-                if (grid.uWeight[face] != 0.0f) {
-                    continue;
-                }
+// ============================================================================
+// Velocity extrapolation (fluid -> air)
+// ============================================================================
 
-                const bool leftFluid = i > 0 &&
-                    grid.cellType[grid.cellIndex(i - 1, j)] == CellType::FLUID;
-                const bool rightFluid = i < grid.NX &&
-                    grid.cellType[grid.cellIndex(i, j)] == CellType::FLUID;
-                if (!leftFluid && !rightFluid) {
-                    continue;
-                }
+void FLIPSimulator::extrapolateVelocities() {
+    const int NX = grid.NX;
+    const int NY = grid.NY;
+
+    // valid = lice koje je P2G stvarno popunio (težina > 0)
+    std::vector<std::uint8_t> uValid(grid.u.size(), 0);
+    std::vector<std::uint8_t> vValid(grid.v.size(), 0);
+    for (std::size_t k = 0; k < uValid.size(); ++k) uValid[k] = grid.uWeight[k] > 0.0f;
+    for (std::size_t k = 0; k < vValid.size(); ++k) vValid[k] = grid.vWeight[k] > 0.0f;
+
+    // Svaki sloj širi brzinu za jedno lice u zrak. Čita se samo iz lica
+    // koja su bila validna na početku sloja (uValid), a nova se upisuju u uNext.
+    for (int layer = 0; layer < 3; ++layer) {
+        std::vector<std::uint8_t> uNext = uValid;
+        std::vector<std::uint8_t> vNext = vValid;
+
+        // ---- u-lica: (NX+1) x NY ----
+        for (int j = 0; j < NY; ++j) {
+            for (int i = 0; i <= NX; ++i) {
+                const int face = grid.uIndex(i, j);
+                if (uValid[face]) continue;
 
                 float sum = 0.0f;
                 int count = 0;
-                for (int offset : {-1, 1}) {
-                    const int neighbor = i + offset;
-                    if (neighbor >= 0 && neighbor <= grid.NX) {
-                        const int neighborFace = grid.uIndex(neighbor, j);
-                        if (grid.uWeight[neighborFace] > 0.0f) {
-                            sum += grid.u[neighborFace];
-                            ++count;
-                        }
+                auto take = [&](int ni, int nj) {
+                    const int n = grid.uIndex(ni, nj);
+                    if (uValid[n]) {
+                        sum += grid.u[n];
+                        ++count;
                     }
-                }
-                for (int offset : {-1, 1}) {
-                    const int neighbor = j + offset;
-                    if (neighbor >= 0 && neighbor < grid.NY) {
-                        const int neighborFace = grid.uIndex(i, neighbor);
-                        if (grid.uWeight[neighborFace] > 0.0f) {
-                            sum += grid.u[neighborFace];
-                            ++count;
-                        }
-                    }
-                }
+                };
+                if (i > 0)      take(i - 1, j);
+                if (i < NX)     take(i + 1, j);
+                if (j > 0)      take(i, j - 1);
+                if (j < NY - 1) take(i, j + 1);
+
                 if (count > 0) {
                     grid.u[face] = sum / static_cast<float>(count);
-                    grid.uWeight[face] = -1.0f;
+                    uNext[face] = 1;
                 }
             }
         }
 
-    for (int j = 0; j <= grid.NY; ++j) {
-        for (int i = 0; i < grid.NX; ++i) {
+        // ---- v-lica: NX x (NY+1) ----
+        for (int j = 0; j <= NY; ++j) {
+            for (int i = 0; i < NX; ++i) {
                 const int face = grid.vIndex(i, j);
-                if (grid.vWeight[face] != 0.0f) {
-                    continue;
-                }
-
-                const bool belowFluid = j > 0 &&
-                    grid.cellType[grid.cellIndex(i, j - 1)] == CellType::FLUID;
-                const bool aboveFluid = j < grid.NY &&
-                    grid.cellType[grid.cellIndex(i, j)] == CellType::FLUID;
-                if (!belowFluid && !aboveFluid) {
-                    continue;
-                }
+                if (vValid[face]) continue;
 
                 float sum = 0.0f;
                 int count = 0;
-                for (int offset : {-1, 1}) {
-                    const int neighbor = i + offset;
-                    if (neighbor >= 0 && neighbor < grid.NX) {
-                        const int neighborFace = grid.vIndex(neighbor, j);
-                        if (grid.vWeight[neighborFace] > 0.0f) {
-                            sum += grid.v[neighborFace];
-                            ++count;
-                        }
+                auto take = [&](int ni, int nj) {
+                    const int n = grid.vIndex(ni, nj);
+                    if (vValid[n]) {
+                        sum += grid.v[n];
+                        ++count;
                     }
-                }
-                for (int offset : {-1, 1}) {
-                    const int neighbor = j + offset;
-                    if (neighbor >= 0 && neighbor <= grid.NY) {
-                        const int neighborFace = grid.vIndex(i, neighbor);
-                        if (grid.vWeight[neighborFace] > 0.0f) {
-                            sum += grid.v[neighborFace];
-                            ++count;
-                        }
-                    }
-                }
+                };
+                if (i > 0)      take(i - 1, j);
+                if (i < NX - 1) take(i + 1, j);
+                if (j > 0)      take(i, j - 1);
+                if (j < NY)     take(i, j + 1);
+
                 if (count > 0) {
                     grid.v[face] = sum / static_cast<float>(count);
-                    grid.vWeight[face] = -1.0f;
+                    vNext[face] = 1;
                 }
             }
         }
-    }
 
-    for (float& weight : grid.uWeight) {
-        if (weight < 0.0f) weight = 1.0f;
-    }
-    for (float& weight : grid.vWeight) {
-        if (weight < 0.0f) weight = 1.0f;
+        uValid.swap(uNext);
+        vValid.swap(vNext);
     }
 }
 
@@ -532,7 +513,7 @@ void FLIPSimulator::applyBoundaryConditions() {
         }
     }
 
-        // Tangencijalne brzine uz zidove (free-slip)
+    // Tangencijalne brzine uz zidove (free-slip)
     for (int i = 1; i < NX; ++i) {
         grid.u[grid.uIndex(i, 0)] =
             grid.u[grid.uIndex(i, 1)];

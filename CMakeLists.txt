@@ -7,18 +7,37 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# Release by default for benchmarks
-if(NOT CMAKE_BUILD_TYPE)
-    set(CMAKE_BUILD_TYPE Release)
+# ---------------------------------------------------------------------------
+# Build options
+# Sve optimizacijske opcije su ISKLJUCENE po zadanom, da svi clanovi tima
+# po zadanom grade isti (naivni, sekvencijalni) build.
+# ---------------------------------------------------------------------------
+option(USE_OPENMP "Link OpenMP (paralelne verzije, v1+)" OFF)
+option(USE_NATIVE "Compile for the local CPU (-march=native); rezultati nisu prenosivi izmedju racunara" OFF)
+option(USE_GPROF  "Add -pg for gprof (rezerva ako AMD uProf ne radi)" OFF)
+option(BUILD_SFML_VIEWER "Build the real-time SFML visualization" ON)
+
+# ---------------------------------------------------------------------------
+# Zadani build: RelWithDebInfo (-O2 + debug simboli, za profiliranje)
+# ---------------------------------------------------------------------------
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING "Build type" FORCE)
 endif()
 
-# Compiler optimization flags
+# Compiler flags
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
     set(CMAKE_CXX_FLAGS_RELEASE "-O2 -DNDEBUG")
+    # -fno-omit-frame-pointer: profiler moze pouzdano rekonstruisati call stack
+    set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "-O2 -g -DNDEBUG -fno-omit-frame-pointer")
     set(CMAKE_CXX_FLAGS_DEBUG "-g -O0 -Wall -Wextra -Wpedantic")
 elseif(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
     set(CMAKE_CXX_FLAGS_RELEASE "/O2 /DNDEBUG")
+    set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "/O2 /Zi /DNDEBUG")
     set(CMAKE_CXX_FLAGS_DEBUG "/Zi /Od /W4")
+endif()
+
+if(USE_NATIVE AND NOT (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID STREQUAL "Clang"))
+    message(WARNING "USE_NATIVE is only supported for GCC/Clang and will be ignored")
 endif()
 
 # Include directory
@@ -41,10 +60,10 @@ add_executable(fluid_sim
     src/main.cpp
     ${SIM_SOURCES}
 )
+set(SIM_TARGETS fluid_sim)
 
 add_test(NAME fluid_sim_correctness COMMAND fluid_sim --test)
 
-option(BUILD_SFML_VIEWER "Build the real-time SFML visualization" ON)
 if(BUILD_SFML_VIEWER)
     find_package(SFML 3 COMPONENTS Graphics Window System CONFIG QUIET)
     if(SFML_FOUND)
@@ -56,11 +75,32 @@ if(BUILD_SFML_VIEWER)
             WATER_SHADER_PATH="${CMAKE_SOURCE_DIR}/shaders/water.frag"
         )
         target_link_libraries(fluid_viewer PRIVATE SFML::Graphics SFML::Window SFML::System)
+        list(APPEND SIM_TARGETS fluid_viewer)
         message(STATUS "SFML viewer: enabled")
     else()
         message(WARNING "SFML not found: fluid_viewer will not be built")
     endif()
 endif()
+
+# ---------------------------------------------------------------------------
+# Optional switches applied to every executable
+# ---------------------------------------------------------------------------
+if(USE_OPENMP)
+    find_package(OpenMP REQUIRED)
+endif()
+
+foreach(sim_target ${SIM_TARGETS})
+    if(USE_OPENMP)
+        target_link_libraries(${sim_target} PRIVATE OpenMP::OpenMP_CXX)
+    endif()
+    if(USE_NATIVE AND (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID STREQUAL "Clang"))
+        target_compile_options(${sim_target} PRIVATE -march=native)
+    endif()
+    if(USE_GPROF)
+        target_compile_options(${sim_target} PRIVATE -pg)
+        target_link_options(${sim_target} PRIVATE -pg)
+    endif()
+endforeach()
 
 # Create output directories
 file(MAKE_DIRECTORY ${CMAKE_SOURCE_DIR}/output)
@@ -70,3 +110,6 @@ file(MAKE_DIRECTORY ${CMAKE_SOURCE_DIR}/benchmarks)
 message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
 message(STATUS "C++ compiler: ${CMAKE_CXX_COMPILER}")
 message(STATUS "C++ standard: C++${CMAKE_CXX_STANDARD}")
+message(STATUS "USE_OPENMP: ${USE_OPENMP}")
+message(STATUS "USE_NATIVE: ${USE_NATIVE}")
+message(STATUS "USE_GPROF:  ${USE_GPROF}")

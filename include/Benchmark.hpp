@@ -7,7 +7,14 @@
  *
  * Uses std::chrono::steady_clock for timing individual simulation stages
  * and records results in CSV format.
+ *
+ * Two kinds of benchmark live here:
+ *   1. Per-phase benchmark (class Benchmark): times every stage of a step.
+ *   2. Reference benchmark (runReferenceBenchmark): one FIXED, reproducible
+ *      configuration whose single CSV row is comparable across code versions.
  */
+
+#include "FLIPSimulator.hpp"
 
 #include <chrono>
 #include <string>
@@ -78,5 +85,54 @@ public:
         return std::chrono::duration<double, std::milli>(end - start).count();
     }
 };
+
+// ============================================================================
+// Reference benchmark (fixed seed, fixed particle count, fixed step count)
+// ============================================================================
+
+/**
+ * @struct ReferenceResult
+ * @brief Outcome of the reference benchmark: timing plus control numbers.
+ *
+ * The control numbers (mean particle position and total kinetic energy after
+ * the last step) tell us whether an optimized version still computes the same
+ * physics as v0-naive.
+ */
+struct ReferenceResult {
+    std::string version;          ///< Label of the code version, e.g. "v0-naive"
+    int threads      = 1;         ///< Number of threads (1 for sequential code)
+    int gridNX       = 0;
+    int gridNY       = 0;
+    int particles    = 0;
+    int steps        = 0;
+    int repeats      = 0;
+    unsigned int seed = 0;
+
+    double total_ms    = 0.0;     ///< Median total time of the stepping loop
+    double min_ms      = 0.0;     ///< Fastest repeat
+    double max_ms      = 0.0;     ///< Slowest repeat
+    double ms_per_step = 0.0;     ///< total_ms / steps
+
+    double meanX         = 0.0;   ///< Control number: mean particle x
+    double meanY         = 0.0;   ///< Control number: mean particle y
+    double kineticEnergy = 0.0;   ///< Control number: total kinetic energy
+
+    bool controlStable = true;    ///< Control numbers identical across repeats
+};
+
+/// The frozen configuration used by the reference benchmark.
+SimConfig referenceConfig();
+
+/// Number of threads the build will use (1 unless compiled with OpenMP).
+int benchmarkThreadCount();
+
+/// Run the reference benchmark `repeats` times and report the median.
+ReferenceResult runReferenceBenchmark(const std::string& version, int repeats);
+
+/// Print a human-readable summary of a reference result.
+void printReferenceResult(const ReferenceResult& result);
+
+/// Append one CSV row (header written only if the file does not exist yet).
+void appendReferenceCSV(const ReferenceResult& result, const std::string& filename);
 
 #endif // BENCHMARK_HPP

@@ -5,10 +5,17 @@
 
 #include "Benchmark.hpp"
 
+#include <algorithm>
+#include <cmath>
+#include <filesystem>
 #include <iostream>
 #include <fstream>
 #include <iomanip>
 #include <numeric>
+
+#ifdef _OPENMP
+#include <omp.h>
+#endif
 
 void Benchmark::reserve(int steps) {
     stepTimings.reserve(steps);
@@ -120,4 +127,205 @@ void Benchmark::exportSummaryCSV(const std::string& filename) const {
          << avgStep << "\n";
 
     std::cout << "[Benchmark] Summary appended to " << filename << std::endl;
+}
+
+// ============================================================================
+// Reference benchmark
+// ============================================================================
+
+namespace {
+
+struct ControlNumbers {
+    double meanX         = 0.0;
+    double meanY         = 0.0;
+    double kineticEnergy = 0.0;
+};
+
+/// Mean particle position and total kinetic energy (0.5 * m * |v|^2 summed
+/// over all particles; m = rho * dx^2 / particlesPerCell, i.e. 2D, unit depth).
+ControlNumbers computeControlNumbers(const FLIPSimulator& sim) {
+    const SimConfig& cfg = sim.config;
+    const double dx = cfg.cellSize();
+    const double particleMass = cfg.density * dx * dx / cfg.particlesPerCell;
+
+    double sumX = 0.0;
+    double sumY = 0.0;
+    double kinetic = 0.0;
+    for (const Particle& p : sim.particles) {
+        sumX += p.x;
+        sumY += p.y;
+        kinetic += 0.5 * particleMass *
+                   (static_cast<double>(p.vx) * p.vx + static_cast<double>(p.vy) * p.vy);
+    }
+
+    const double n = sim.particles.empty() ? 1.0 : static_cast<double>(sim.particles.size());
+    ControlNumbers control;
+    control.meanX = sumX / n;
+    control.meanY = sumY / n;
+    control.kineticEnergy = kinetic;
+    return control;
+}
+
+bool closeEnough(double a, double b) {
+    return std::fabs(a - b) <= 1.0e-9 * std::max(1.0, std::fabs(b));
+}
+
+double median(std::vector<double> values) {
+    std::sort(values.begin(), values.end());
+    const size_t n = values.size();
+    return (n % 2 == 1) ? values[n / 2] : 0.5 * (values[n / 2 - 1] + values[n / 2]);
+}
+
+} // namespace
+
+SimConfig referenceConfig() {
+    // Every parameter that influences the result is set explicitly, so a change
+    // of the defaults in SimConfig can never silently change the baseline.
+    SimConfig cfg;
+    cfg.gridNX             = 128;
+    cfg.gridNY             = 128;
+    cfg.domainWidth        = 4.0f;
+    cfg.particlesPerCell   = 4;
+    cfg.particleRadius     = 0.01f;
+    cfg.damLeft            = 0.0f;
+    cfg.damRight           = 0.35f;
+    cfg.damBottom          = 0.0f;
+    cfg.damTop             = 0.6f;
+    cfg.gravity            = -9.81f;
+    cfg.density            = 1000.0f;
+    cfg.dt                 = 1.0f / 60.0f;
+    cfg.flipAlpha          = 0.95f;
+    cfg.pressureIterations = 100;
+    cfg.pressureTolerance  = 1.0e-4f;
+    cfg.numSteps           = 200;
+    cfg.seed               = 42;
+    cfg.enableOutput       = false;   // no file output
+    cfg.outputInterval     = 0;
+    return cfg;
+}
+
+int benchmarkThreadCount() {
+#ifdef _OPENMP
+    return omp_get_max_threads();
+#else
+    return 1;
+#endif
+}
+
+ReferenceResult runReferenceBenchmark(const std::string& version, int repeats) {
+    repeats = std::max(1, repeats);
+    const SimConfig cfg = referenceConfig();
+
+    ReferenceResult result;
+    result.version = version;
+    result.threads = benchmarkThreadCount();
+    result.gridNX  = cfg.gridNX;
+    result.gridNY  = cfg.gridNY;
+    result.steps   = cfg.numSteps;
+    result.repeats = repeats;
+    result.seed    = cfg.seed;
+
+    std::vector<double> runTimes;
+    runTimes.reserve(static_cast<size_t>(repeats));
+    ControlNumbers reference;
+
+    for (int run = 0; run < repeats; ++run) {
+        FLIPSimulator sim(cfg);
+        sim.initialize();
+
+        // Only the stepping loop is timed: no initialization, no drawing, no I/O.
+        const auto start = Benchmark::now();
+        for (int s = 0; s < cfg.numSteps; ++s) {
+            sim.currentStep = s;
+            sim.step(cfg.dt);
+        }
+        const auto end = Benchmark::now();
+        runTimes.push_back(Benchmark::elapsedMs(start, end));
+
+        const ControlNumbers control = computeControlNumbers(sim);
+        if (run == 0) {
+            reference = control;
+            result.particles = static_cast<int>(sim.particles.size());
+        } else if (!closeEnough(control.meanX, reference.meanX) ||
+                   !closeEnough(control.meanY, reference.meanY) ||
+                   !closeEnough(control.kineticEnergy, reference.kineticEnergy)) {
+            result.controlStable = false;
+        }
+    }
+
+    result.total_ms    = median(runTimes);
+    result.min_ms      = *std::min_element(runTimes.begin(), runTimes.end());
+    result.max_ms      = *std::max_element(runTimes.begin(), runTimes.end());
+    result.ms_per_step = result.total_ms / static_cast<double>(cfg.numSteps);
+    result.meanX         = reference.meanX;
+    result.meanY         = reference.meanY;
+    result.kineticEnergy = reference.kineticEnergy;
+    return result;
+}
+
+void printReferenceResult(const ReferenceResult& r) {
+    std::cout << "\n========== REFERENCE BENCHMARK ==========" << std::endl;
+    std::cout << "Version:            " << r.version << std::endl;
+    std::cout << "Threads:            " << r.threads << std::endl;
+    std::cout << "Grid:               " << r.gridNX << " x " << r.gridNY << std::endl;
+    std::cout << "Particles:          " << r.particles << std::endl;
+    std::cout << "Steps:              " << r.steps << std::endl;
+    std::cout << "Seed:               " << r.seed << std::endl;
+    std::cout << "Repeats:            " << r.repeats << std::endl;
+    std::cout << std::fixed << std::setprecision(3);
+    std::cout << "---------------------------------------" << std::endl;
+    std::cout << "Total (median):     " << r.total_ms << " ms"
+              << "   (min " << r.min_ms << ", max " << r.max_ms << ")" << std::endl;
+    std::cout << "Per step:           " << r.ms_per_step << " ms" << std::endl;
+    std::cout << std::setprecision(6);
+    std::cout << "---------------------------------------" << std::endl;
+    std::cout << "Control: mean x:    " << r.meanX << std::endl;
+    std::cout << "Control: mean y:    " << r.meanY << std::endl;
+    std::cout << "Control: kinetic E: " << r.kineticEnergy << std::endl;
+    std::cout << "Control stable across repeats: "
+              << (r.controlStable ? "YES" : "NO (WARNING)") << std::endl;
+    std::cout << "=========================================" << std::endl;
+}
+
+void appendReferenceCSV(const ReferenceResult& r, const std::string& filename) {
+    namespace fs = std::filesystem;
+    const fs::path parent = fs::path(filename).parent_path();
+    if (!parent.empty()) {
+        fs::create_directories(parent);
+    }
+
+    bool writeHeader = true;
+    {
+        std::ifstream check(filename);
+        if (check.good()) {
+            writeHeader = false;
+        }
+    }
+
+    std::ofstream file(filename, std::ios::app);
+    if (!file.is_open()) {
+        std::cerr << "[Benchmark] Could not open " << filename << " for writing." << std::endl;
+        return;
+    }
+
+    if (writeHeader) {
+        file << "verzija,broj_niti,ukupno_ms,ms_po_koraku,broj_cestica,koraka,mreza,"
+             << "ponavljanja,prosj_x,prosj_y,kineticka_energija\n";
+    }
+
+    file << r.version << ","
+         << r.threads << ","
+         << std::fixed << std::setprecision(3)
+         << r.total_ms << ","
+         << r.ms_per_step << ","
+         << r.particles << ","
+         << r.steps << ","
+         << r.gridNX << "x" << r.gridNY << ","
+         << r.repeats << ","
+         << std::setprecision(9)
+         << r.meanX << ","
+         << r.meanY << ","
+         << r.kineticEnergy << "\n";
+
+        std::cout << "[Benchmark] Reference row appended to " << filename << std::endl;
 }

@@ -8,7 +8,7 @@
  *
  * In discrete form for cell (i,j):
  *
- *   Σ_neighbors (p_neighbor - p_center) = -(dx² * ρ / dt) * div(i,j)
+ *   Σ_neighbors (p_neighbor - p_center) = (dx² * ρ / dt) * div(i,j)
  *
  * where the sum is over non-solid neighbors, and:
  *   - AIR neighbors contribute p = 0 (atmospheric pressure).
@@ -17,9 +17,11 @@
  *
  * The Jacobi update for cell (i,j):
  *
- *   p_new(i,j) = (Σ p_old(neighbor) + scale * div(i,j)) / numFluidNeighbors
+ *   p_new(i,j) = (Σ p_old(neighbor) - scale * div(i,j)) / numNeighbors
  *
- * where scale = -(dx² * ρ / dt) and the sum includes only FLUID/AIR neighbors.
+ * where scale = dx² * ρ / dt, the sum adds the pressure of FLUID neighbors
+ * only (AIR adds 0), and numNeighbors counts all non-solid neighbors
+ * (FLUID and AIR).
  *
  * After convergence, velocities are corrected:
  *   u(i,j) -= (dt / (ρ * dx)) * (p(i,j) - p(i-1,j))
