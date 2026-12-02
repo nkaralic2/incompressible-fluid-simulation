@@ -54,7 +54,7 @@ Izvještaj iz sesije (stvara `report.csv` u folderu sesije):
 & "C:\Program Files\AMD\AMDuProf\bin\AMDuProfCLI.exe" report -i C:\Temp\uprof-v0
 ```
 
-Sekcija `10 HOTTEST FUNCTIONS` u `report.csv` za MinGW build prikazuje samo adrese (`fluid_sim.exe!0x14000cc1a`), jer uProf ne čita MinGW-ov format simbola. Imena se dobiju skriptom `scripts/resolve-uprof.ps1`:
+Sekcija `10 HOTTEST FUNCTIONS` u `report.csv` za `RelWithDebInfo` build (s `-g`) već sadrži imena funkcija, pa skripta nije potrebna (provjereno 2.12.2026). Za build bez `-g` (npr. Release) uProf prikazuje samo adrese (`fluid_sim.exe!0x14000cc1a`). Tada se imena dobiju skriptom `scripts/resolve-uprof.ps1`. Ako PowerShell odbije skriptu (execution policy), prije pokretanja upisati `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`:
 
 ```powershell
 .\scripts\resolve-uprof.ps1 -Report C:\Temp\uprof-v0\report.csv -Exe .\build\fluid_sim.exe
@@ -63,10 +63,10 @@ Sekcija `10 HOTTEST FUNCTIONS` u `report.csv` za MinGW build prikazuje samo adre
 Pravila:
 - Između mjerenja i pokretanja skripte **ne graditi ponovo** `fluid_sim.exe`, jer se adrese odnose na tačno taj fajl.
 - Skripta pripisuje adresu najbližoj funkciji ispod nje, a funkcije koje je kompajler ugradio u druge broje se pod funkciju koja ih sadrži.
-- `report.csv` sadrži samo 10 najvrućih adresa, pa su postoci iz skripte donja granica, ne tačan udio.
+- `report.csv` sadrži samo 10 najvrućih adresa ili funkcija. Za adrese su postoci iz skripte donja granica, a za imena funkcija udio se računa od ukupnog CPU vremena procesa (sekcija `10 HOTTEST PROCESSES`).
 - Prvih 5 funkcija s vremenom upisati u tabelu rezultata (`02-Tabela-rezultata.md`).
 
-Primjer iz probnog mjerenja (Release build, 128x128, 200 koraka): 9 od 10 najvrućih adresa pripada funkciji `PressureSolver::solve`, a preostala `FLIPSimulator::extrapolateVelocities`.
+Primjer iz probnog mjerenja (Release build, 128x128, 200 koraka): 9 od 10 najvrućih adresa pripada funkciji `PressureSolver::solve`, a preostala `FLIPSimulator::extrapolateVelocities`. Rezultat pravog mjerenja na `RelWithDebInfo` buildu je u odjeljku 3.
 
 ### Korak 6: Sačuvati dokaz
 Napraviti folder `docs/04-Performansa-Evaluacija/profili/v0-naive/` i u njega staviti screenshot hotspots tabele (ili izvezeni CSV) i naziv računara na kojem je mjereno.
@@ -74,7 +74,7 @@ Napraviti folder `docs/04-Performansa-Evaluacija/profili/v0-naive/` i u njega st
 ### Rezerva: gprof ne radi na ovoj postavci
 Probano na R1 (MinGW g++ 16.2.0, Windows 11): build s `-pg` (`-DCMAKE_CXX_FLAGS="-pg" -DCMAKE_EXE_LINKER_FLAGS="-pg"`) se izgradi i program se normalno izvrši, ali `gprof` ispiše prazan "Flat profile" (zaglavlje tabele bez ijednog reda). Zato gprof ne koristiti, a rezerve su ovim redom:
 
-1. **Glavna metoda:** uProf + `scripts/resolve-uprof.ps1` (koraci 4 i 5).
+1. **Glavna metoda:** uProf (koraci 4 i 5); `scripts/resolve-uprof.ps1` samo ako report prikazuje adrese.
 2. **Ako uProf ne radi na nekom računaru:** ugrađeno mjerenje po fazama. Komanda `.\build\fluid_sim.exe --nx 128 --ny 128 --steps 200 --timed` ispiše vrijeme i postotak za svaku fazu (P2G, gravitacija, pritisak, G2P, advekcija). Ona upisuje u `benchmarks/bench_custom.csv` i `benchmarks/benchmark_summary.csv`, pa te izmjene ne commitati. Provjeriti da `runBenchmarked` u `main.cpp` poziva `sim.extrapolateVelocities();` između `updateCellTypes()` i `savePreviousVelocities()`.
 3. **Na Intel računaru:** Intel VTune umjesto uProf-a.
 
@@ -97,7 +97,7 @@ Zatim popuniti red u tabeli (jedan red po računaru):
 
 | Oznaka | Vlasnik | CPU model | Jezgara / niti | Maks. takt (MHz) | RAM (GB) | OS | Kompajler | Power mode |
 |---|---|---|---|---|---|---|---|---|
-| R1 | Emira | AMD Ryzen 5 5500H with Radeon Graphics | 4 / 8 | 3301 (prijavljeni takt) | 13.9 | Windows 11 Home Single Language (10.0.26200) | GNU g++ 16.2.0 (MSYS2 UCRT64) | (upisati pri mjerenju) |
+| R1 | Emira | AMD Ryzen 5 5500H with Radeon Graphics | 4 / 8 | 3301 (prijavljeni takt) | 13.9 | Windows 11 Home Single Language (10.0.26200) | GNU g++ 16.2.0 (MSYS2 UCRT64) | Best performance |
 | R2 | | | | | | | | |
 | R3 | | | | | | | | |
 | R4 | | | | | | | | |
@@ -139,17 +139,34 @@ Ovdje je zabilježeno šta je Osoba A stvarno provjerila i šta je ostalo za kas
 
 Zbir po funkciji: `PressureSolver::solve` 0.339 s (najmanje 36.8% od 0.922 s), `FLIPSimulator::extrapolateVelocities` 0.012 s (najmanje 1.3%). Postoci su donja granica jer `report.csv` sadrži samo 10 najvrućih adresa. Ovo je probni run s jednim ponavljanjem i Release buildom, pa nije konačno mjerenje.
 
+### Profil v0-naive na RelWithDebInfo buildu (2.12.2026, R1)
+
+`collect --config tbp` nad `fluid_sim.exe --reference --version v0-naive --repeats 5`, laptop na punjaču, programi zatvoreni, OneDrive pauziran. Pod profilerom medijan 940.617 ms (4.703 ms/korak), službeno mjerenje bez profilera 926.043 ms (4.630 ms/korak). Ukupno CPU vrijeme procesa 4.693 s. uProf je imena funkcija ispisao sam, bez skripte.
+
+| Funkcija | CPU_TIME (s) | Udio |
+|---|---|---|
+| `PressureSolver::solve` | 2.468 | 52.6% |
+| `FLIPSimulator::interpolateU` | 0.675 | 14.4% |
+| `FLIPSimulator::interpolateV` | 0.523 | 11.1% |
+| `FLIPSimulator::particleToGrid` | 0.263 | 5.6% |
+| `FLIPSimulator::updateParticlePositions` | 0.242 | 5.2% |
+| `FLIPSimulator::extrapolateVelocities` | 0.224 | 4.8% |
+| `FLIPSimulator::gridToParticle` | 0.087 | 1.9% |
+| `PressureSolver::computeDivergence` | 0.049 | 1.0% |
+| `FLIPSimulator::applyBoundaryConditions` | 0.035 | 0.7% |
+| `PressureSolver::computeMaxDivergence` | 0.029 | 0.6% |
+
+Napomena: `scripts/resolve-uprof.ps1` ne ispiše tabelu kad report već sadrži imena (nema adresa za pretvaranje).
+
 ### Šta još nije provjereno
 
-- Komanda `--reference --version ... --repeats 5` iz koraka 4 (zavisi od izmjena u `Benchmark.cpp` i `main.cpp`, Osoba C).
 - Konfiguracija `hotspots` s call stackom (testirati tek s RelWithDebInfo buildom).
 - Redovi R2 do R4 u tabeli specifikacija (popunjavaju ostali članovi tima).
-- Sačuvani dokaz u `profili/v0-naive/` (screenshot ili `report.csv` iz pravog mjerenja, korak 6).
 
 ### Preostalo za Osobu A (na kraju dana, poslije Osobe B i C)
 
-- [ ] Ponoviti profiliranje s pravim referentnim pokretanjem, na `RelWithDebInfo` buildu (koraci 2, 4 i 5 iznad):
-  `collect --config tbp ... .\build\fluid_sim.exe --reference --version v0-naive --repeats 5`, pa `report` i `resolve-uprof.ps1`.
-- [ ] Sačuvati dokaz u `docs/04-Performansa-Evaluacija/profili/v0-naive/` (`report.csv` ili screenshot, plus ispis skripte s imenima funkcija).
-- [ ] Prvih 5 funkcija s vremenom upisati u `02-Tabela-rezultata.md`.
+- [x] Profiliranje s pravim referentnim pokretanjem na `RelWithDebInfo` buildu (2.12.2026, vidi ispod).
+- [x] Dokaz sačuvan: `docs/04-Performansa-Evaluacija/profili/v0-naive/report.csv`.
+- [x] Prvih 5 funkcija upisano u `02-Tabela-rezultata.md`.
 - [ ] Probati konfiguraciju `hotspots` s call stackom na `RelWithDebInfo` buildu i dopisati rezultat u ovaj zapisnik.
+- [x] Power mode za R1 upisan (Best performance).

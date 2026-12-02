@@ -1,0 +1,64 @@
+
+"AMD uProf (Version:6.0.1520.0)"
+PERFORMANCE ANALYSIS REPORT
+
+EXECUTION
+Target Path:,".\build\fluid_sim.exe"
+Command Line Arguments:,"--reference --version v0-naive --repeats 5 "
+Working Directory:,"C:\Users\emira\OneDrive\Desktop\incompressible-fluid-simulation"
+Environment Variables:
+CPU Details:,"Family(0x19), Model(0x50), Number of Cores(8)"
+Operating System:,"Win1125H2-64"
+Collect Command:,"AMDuProfCLI.exe collect --config tbp -o C:\Temp\uprof-v0 .\build\fluid_sim.exe --reference --version v0-naive --repeats 5"
+Report Command:,"AMDuProfCLI.exe report -i C:\Temp\uprof-v0"
+
+PROFILE DETAILS
+Profile Session Type:,"Time-based Sampling"
+Profile Scope:,"Single Application"
+CPU Mask:,"0-7"
+CPU Affinity Mask:,"0-7"
+Profile Start Time:,"Wed Dec  2 21:40:57 2026"
+Profile End Time:,"Wed Dec  2 21:41:03 2026"
+Profile Duration:,"5.917 seconds"
+Data Folder:,"C:\Temp\uprof-v0"
+Virtual Machine:,"Yes"
+Hypervisor Vendor:,"Microsoft Hyper-V"
+Call Stack Sampling:,"False"
+Selected View:,"Time based hotspots"
+
+MONITORED EVENTS
+TBP Events:,Name,Interval,Description
+,"CPU_TIME","1.000 milliseconds","CPU Time is the time in which the CPU core is executing the code."
+
+
+APPLICATION PERFORMANCE SNAPSHOT
+Thread Count,"4"
+
+
+"10 HOTTEST FUNCTIONS (Sort Event - CPU_TIME)"
+FUNCTION,"CPU_TIME" (seconds),Module
+"PressureSolver::solve(Grid&, float) const",2.4680,"c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe"
+"FLIPSimulator::interpolateU(float, float, std::vector<float, std::allocator<float> > const&) const",0.6750,"c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe"
+"FLIPSimulator::interpolateV(float, float, std::vector<float, std::allocator<float> > const&) const",0.5230,"c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe"
+"FLIPSimulator::particleToGrid()",0.2630,"c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe"
+"FLIPSimulator::updateParticlePositions(float)",0.2420,"c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe"
+"FLIPSimulator::extrapolateVelocities()",0.2240,"c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe"
+"FLIPSimulator::gridToParticle()",0.0870,"c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe"
+"PressureSolver::computeDivergence(Grid&) const",0.0490,"c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe"
+"FLIPSimulator::applyBoundaryConditions()",0.0350,"c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe"
+"PressureSolver::computeMaxDivergence(Grid const&) const",0.0290,"c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe"
+
+"10 HOTTEST PROCESSES (Sort Event - CPU_TIME)"
+PROCESS,"CPU_TIME" (seconds)
+"c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe (PID:7488)",4.6930
+
+"10 HOTTEST MODULES (Sort Event - CPU_TIME)"
+MODULE,"CPU_TIME" (seconds)
+"c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe",4.6780
+"c:\windows\system32\ucrtbase.dll",0.0100
+"c:\windows\system32\ntdll.dll",0.0050
+
+"10 HOTTEST THREADS (Sort Event - CPU_TIME)"
+THREAD,"CPU_TIME" (seconds),THREAD ID
+"Thread-3500 (PID:7488)",4.6920,"3500"
+"Thread-21580 (PID:7488)",0.0010,"21580"

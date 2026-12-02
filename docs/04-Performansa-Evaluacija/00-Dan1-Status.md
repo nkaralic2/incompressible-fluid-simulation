@@ -6,10 +6,10 @@ Datum: 29.11.2026. Sva mjerenja i provjere su rađene na računaru R1 (AMD Ryzen
 
 | Osoba | Zadatak | Status |
 |---|---|---|
-| A | Profiler i specifikacije | **Gotovo**, ostaju 4 stavke za kraj dana (profiliranje s `--reference`, dokaz, tabela) |
+| A | Profiler i specifikacije | **Gotovo**: profil s `--reference` urađen, dokaz sačuvan, top 5 u tabeli. Ostaje `hotspots` s call stackom i Power mode za R1 |
 | B | CMake postavka | **Gotovo** na R1, čeka potvrdu da se gradi na računarima ostalih članova |
 | C | Referentni benchmark | **Gotovo**, provjereno na R1 (kontrolni brojevi identični u odvojenim pokretanjima) |
-| D | Git tag i tabela rezultata | Šablon pripremljen, **tag `v0-naive` nije napravljen** |
+| D | Git tag i tabela rezultata | **Gotovo lokalno**: tag `v0-naive` na `a1865ad`, prvi red u tabeli upisan. Push čeka dozvolu za upis u repo |
 
 ## Osoba A: profiler i specifikacije
 
@@ -82,7 +82,7 @@ Za završetak:
 |---|---|
 | Svi grade isti build | R1 da, ostali čekaju (vidi tabelu iznad) |
 | Benchmark se može ponavljati | gotovo (kontrolni brojevi identični, vrijeme unutar oko 3%) |
-| v0 zamrznuta u git tagu | čeka Osobu D |
+| v0 zamrznuta u git tagu | tag napravljen lokalno (`a1865ad`), čeka push |
 
 ## Izmjene koda koje ulaze u v0
 

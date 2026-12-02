@@ -42,6 +42,20 @@ Svaki novi red: jedan git tag, jedna promjena, jedno mjerenje.
 
 **Napomena uz v0-naive:** službeno mjerenje 2.12.2026 na R1, na punjaču, zatvoreni programi, OneDrive pauziran. Medijan od 5 ponavljanja 926.043 ms (min 910.695, max 962.596). Kontrolni brojevi: `prosj_x` 1.821539885, `prosj_y` 0.077361223, `kineticka_energija` 507.133683767 (identični probnim pokretanjima). Broj čestica 13137.
 
+## Profil v0-naive (top 5 funkcija)
+
+AMD uProf 6.0.1520, `collect --config tbp`, R1, `RelWithDebInfo` build, `--reference --version v0-naive --repeats 5`. Ukupno CPU vrijeme procesa 4.693 s (pod profilerom medijan 940.617 ms, 4.703 ms/korak). Dokaz: `profili/v0-naive/report.csv`.
+
+| # | Funkcija | CPU_TIME (s) | Udio |
+|---|---|---|---|
+| 1 | `PressureSolver::solve` | 2.468 | 52.6% |
+| 2 | `FLIPSimulator::interpolateU` | 0.675 | 14.4% |
+| 3 | `FLIPSimulator::interpolateV` | 0.523 | 11.1% |
+| 4 | `FLIPSimulator::particleToGrid` | 0.263 | 5.6% |
+| 5 | `FLIPSimulator::updateParticlePositions` | 0.242 | 5.2% |
+
+Udio = CPU_TIME / 4.693 s. Prvih 10 funkcija čini oko 98% vremena (cijela lista je u `report.csv`).
+
 ## Pravila za grane i tagove
 
 Grane (jedna po dijelu koda koji se optimizuje, nazivi prate faze iz benchmarka):
