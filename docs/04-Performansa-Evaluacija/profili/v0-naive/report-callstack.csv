@@ -1,0 +1,368 @@
+
+"AMD uProf (Version:6.0.1520.0)"
+PERFORMANCE ANALYSIS REPORT
+
+EXECUTION
+Target Path:,".\build\fluid_sim.exe"
+Command Line Arguments:,"--reference --version v0-naive --repeats 5 "
+Working Directory:,"C:\Users\emira\OneDrive\Desktop\incompressible-fluid-simulation"
+Environment Variables:
+CPU Details:,"Family(0x19), Model(0x50), Number of Cores(8)"
+Operating System:,"Win1125H2-64"
+Collect Command:,"AMDuProfCLI.exe collect --config hotspots -g -o C:\Temp\uprof-v0-cs .\build\fluid_sim.exe --reference --version v0-naive --repeats 5"
+Report Command:,"AMDuProfCLI.exe report -i C:\Temp\uprof-v0-cs --detail -g --cutoff 20 --report-output C:\Temp\uprof-v0-cs\report-callstack.csv"
+
+PROFILE DETAILS
+Profile Session Type:,"Hotspots"
+Profile Scope:,"Single Application"
+CPU Mask:,"0-7"
+CPU Affinity Mask:,"0-7"
+Profile Start Time:,"Wed Dec  2 22:04:45 2026"
+Profile End Time:,"Wed Dec  2 22:04:51 2026"
+Profile Duration:,"5.882 seconds"
+Data Folder:,"C:\Temp\uprof-v0-cs"
+Virtual Machine:,"Yes"
+Hypervisor Vendor:,"Microsoft Hyper-V"
+Call Stack Sampling:,"True"
+Call Stack Unwind Depth:,"128"
+Call Stack Scope:,"User space"
+Call Stack Overcome frame-pointer omission:,"False"
+Call Stack Unwind Frequency:,"1"
+Selected View:,"Time based hotspots"
+
+MONITORED EVENTS
+TBP Events:,Name,Interval,Description
+,"CPU_TIME","10.000 milliseconds","CPU Time is the time in which the CPU core is executing the code."
+
+
+APPLICATION PERFORMANCE SNAPSHOT
+Thread Count,"4"
+
+
+"20 HOTTEST FUNCTIONS (Sort Event - CPU_TIME)"
+FUNCTION,"CPU_TIME" (seconds),Module
+"PressureSolver::solve(Grid&, float) const",2.0600,"c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe"
+"FLIPSimulator::interpolateU(float, float, std::vector<float, std::allocator<float> > const&) const",0.5600,"c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe"
+"FLIPSimulator::interpolateV(float, float, std::vector<float, std::allocator<float> > const&) const",0.3400,"c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe"
+"FLIPSimulator::particleToGrid()",0.2400,"c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe"
+"FLIPSimulator::updateParticlePositions(float)",0.1600,"c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe"
+"FLIPSimulator::extrapolateVelocities()",0.1600,"c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe"
+"FLIPSimulator::gridToParticle()",0.0600,"c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe"
+"FLIPSimulator::applyBoundaryConditions()",0.0500,"c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe"
+"FLIPSimulator::handleCollisions()",0.0400,"c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe"
+"PressureSolver::computeDivergence(Grid&) const",0.0300,"c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe"
+"FLIPSimulator::updateCellTypes()",0.0200,"c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe"
+"PressureSolver::computeMaxDivergence(Grid const&) const",0.0200,"c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe"
+"ucrtbase.dll!0x1800edeeb",0.0100,"c:\windows\system32\ucrtbase.dll"
+"ucrtbase.dll!0x1800ee2bb",0.0100,"c:\windows\system32\ucrtbase.dll"
+
+"20 HOTTEST PROCESSES (Sort Event - CPU_TIME)"
+PROCESS,"CPU_TIME" (seconds)
+"c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe (PID:28360)",3.7600
+
+"20 HOTTEST MODULES (Sort Event - CPU_TIME)"
+MODULE,"CPU_TIME" (seconds)
+"c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe",3.7400
+"c:\windows\system32\ucrtbase.dll",0.0200
+
+"20 HOTTEST THREADS (Sort Event - CPU_TIME)"
+THREAD,"CPU_TIME" (seconds),THREAD ID
+"Thread-15416 (PID:28360)",3.7600,"15416"
+
+"ALL PROCESSES (Sort Event - CPU_TIME)"
+PROCESS,"CPU_TIME" (seconds)
+"c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe (PID:28360)",3.7600
+
+
+PROFILE REPORT FOR PROCESS - c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe (PID:28360)
+PROCESS,"CPU_TIME" (seconds)
+"c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe (PID:28360)",3.7600
+
+THREAD SUMMARY
+THREAD,"CPU_TIME" (seconds),THREAD ID
+"Thread-15416 (PID:28360)",3.7600,"15416"
+
+
+MODULE SUMMARY
+MODULE,"CPU_TIME" (seconds)
+c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,3.7400
+c:\windows\system32\ucrtbase.dll,0.0200
+
+
+FUNCTION SUMMARY
+FUNCTION,"CPU_TIME" (seconds),MODULE
+"PressureSolver::solve(Grid&, float) const",2.0600,c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe
+"FLIPSimulator::interpolateU(float, float, std::vector<float, std::allocator<float> > const&) const",0.5600,c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe
+"FLIPSimulator::interpolateV(float, float, std::vector<float, std::allocator<float> > const&) const",0.3400,c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe
+"FLIPSimulator::particleToGrid()",0.2400,c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe
+"FLIPSimulator::extrapolateVelocities()",0.1600,c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe
+"FLIPSimulator::updateParticlePositions(float)",0.1600,c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe
+"FLIPSimulator::gridToParticle()",0.0600,c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe
+"FLIPSimulator::applyBoundaryConditions()",0.0500,c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe
+"FLIPSimulator::handleCollisions()",0.0400,c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe
+"PressureSolver::computeDivergence(Grid&) const",0.0300,c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe
+"PressureSolver::computeMaxDivergence(Grid const&) const",0.0200,c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe
+"FLIPSimulator::updateCellTypes()",0.0200,c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe
+"ucrtbase.dll!0x1800edeeb",0.0100,c:\windows\system32\ucrtbase.dll
+"ucrtbase.dll!0x1800ee2bb",0.0100,c:\windows\system32\ucrtbase.dll
+
+Function Detail Data
+Function,File,Line,SourceCode,"CPU_TIME" (seconds)
+"PressureSolver::solve(Grid&, float) const",,,,2.0600
+,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/include/Grid.hpp,92,"    inline int cellIndex(int i, int j) const { return j * NX + i; }",0.0200
+,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/PressureSolver.cpp,108,"        for (int i = 1; i < NX - 1; ++i) {",0.0100
+,,110,"            if (grid.cellType[idx] == CellType::FLUID) {",0.0100
+,,111,"                initialResidual = std::max(initialResidual,",0.0100
+,,120,"        for (int j = 1; j < NY - 1; ++j) {",0.0500
+,,121,"            for (int i = 1; i < NX - 1; ++i) {",0.0500
+,,123,"                if (grid.cellType[idx] != CellType::FLUID) {",0.4900
+,,139,"                            sumP += grid.pressureOld[grid.cellIndex(ni, j)];",0.0100
+,,152,"                            sumP += grid.pressureOld[grid.cellIndex(ni, j)];",0.0100
+,,160,"                    CellType ct = grid.cellType[grid.cellIndex(i, nj)];",0.0300
+,,172,"                    CellType ct = grid.cellType[grid.cellIndex(i, nj)];",0.0100
+,,173,"                    if (ct != CellType::SOLID) {",0.0200
+,,175,"                        if (ct == CellType::FLUID) {",0.0100
+,,184,"                    grid.pressureNew[idx] = (sumP - scale * grid.divergence[idx]) /",0.0300
+,,187,"                    grid.pressureNew[idx] = 0.0f;",0.0200
+,,196,"        for (int j = 1; j < NY - 1; ++j) {",0.0100
+,,197,"            for (int i = 1; i < NX - 1; ++i) {",0.3300
+,,199,"                if (grid.cellType[idx] == CellType::FLUID) {",0.3600
+,,204,"                    float neighborPressure = 0.0f;",0.0100
+,,207,"                    const int neighborJ[] = {j, j, j - 1, j + 1};",0.0800
+,,208,"                    for (int neighbor = 0; neighbor < 4; ++neighbor) {",0.1100
+,,210,"                        CellType neighborType = grid.cellType[neighborIdx];",0.0100
+,,211,"                        if (neighborType != CellType::SOLID) {",0.0700
+,,214,"                                neighborPressure += grid.pressureNew[neighborIdx];",0.0100
+,,218,"                    float rhs = scale * grid.divergence[idx];",0.0100
+,,220,"                        static_cast<float>(nonSolidNeighbors) * grid.pressureNew[idx] - rhs;",0.0200
+,C:/msys64/ucrt64/include/c++/16.2.0/bits/stl_vector.h,1253,"	__glibcxx_requires_subscript(__n);",0.1500
+,C:/msys64/ucrt64/include/c++/16.2.0/cmath,246,"  { return __builtin_fabsf(__x); }",0.1100
+
+Function,File,Line,SourceCode,"CPU_TIME" (seconds)
+"FLIPSimulator::interpolateU(float, float, std::vector<float, std::allocator<float> > const&) const",,,,0.5600
+,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/include/Grid.hpp,86,"    inline int uIndex(int i, int j) const { return j * (NX + 1) + i; }",0.0300
+,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp,579,"float FLIPSimulator::interpolateU(float px, float py, const std::vector<float>& uField) const {",0.0300
+,,592,"    float sy = gy - static_cast<float>(j0);",0.0100
+,,596,"    auto clampJ = [&](int j) { return std::max(0, std::min(j, grid.NY - 1)); };",0.0400
+,,599,"    int i1c = clampI(i0 + 1);",0.0600
+,,601,"    int j1c = clampJ(j0 + 1);",0.0100
+,,606,"    float v11 = uField[grid.uIndex(i1c, j1c)];",0.0100
+,,610,"         + (1.0f - sx) *        sy  * v01",0.0500
+,,611,"         +        sx  *        sy  * v11;",0.0400
+,,612,"}",0.0100
+,C:/msys64/ucrt64/include/c++/16.2.0/bits/stl_algobase.h,237,"      if (__b < __a)",0.0600
+,,261,"      if (__a < __b)",0.0200
+,C:/msys64/ucrt64/include/c++/16.2.0/cmath,265,"  { return __builtin_floorf(__x); }",0.1900
+
+Function,File,Line,SourceCode,"CPU_TIME" (seconds)
+"FLIPSimulator::interpolateV(float, float, std::vector<float, std::allocator<float> > const&) const",,,,0.3400
+,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/include/Grid.hpp,89,"    inline int vIndex(int i, int j) const { return j * NX + i; }",0.0400
+,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp,614,"float FLIPSimulator::interpolateV(float px, float py, const std::vector<float>& vField) const {",0.0100
+,,625,"    float sx = gx - static_cast<float>(i0);",0.0100
+,,638,"    float v10 = vField[grid.vIndex(i1c, j0c)];",0.0100
+,,640,"    float v11 = vField[grid.vIndex(i1c, j1c)];",0.0100
+,,642,"    return (1.0f - sx) * (1.0f - sy) * v00",0.0500
+,,643,"         +        sx  * (1.0f - sy) * v10",0.0300
+,,644,"         + (1.0f - sx) *        sy  * v01",0.0100
+,,645,"         +        sx  *        sy  * v11;",0.0200
+,,646,"}",0.0300
+,C:/msys64/ucrt64/include/c++/16.2.0/bits/stl_algobase.h,237,"      if (__b < __a)",0.0300
+,,261,"      if (__a < __b)",0.0200
+,C:/msys64/ucrt64/include/c++/16.2.0/cmath,265,"  { return __builtin_floorf(__x); }",0.0700
+
+Function,File,Line,SourceCode,"CPU_TIME" (seconds)
+"FLIPSimulator::particleToGrid()",,,,0.2400
+,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/include/Grid.hpp,89,"    inline int vIndex(int i, int j) const { return j * NX + i; }",0.0200
+,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp,268,"        float sx = ux - static_cast<float>(i0);  // fractional part in x",0.0100
+,,272,"        float w00 = (1.0f - sx) * (1.0f - sy);",0.0200
+,,279,"        for (int dj = 0; dj <= 1; ++dj) {",0.0200
+,,283,"                if (ii >= 0 && ii <= NX && jj >= 0 && jj < NY) {",0.0100
+,,286,"                    grid.u[idx] += w * p.vx;",0.0100
+,,287,"                    grid.uWeight[idx] += w;",0.0200
+,,300,"        sx = vx - static_cast<float>(i0);",0.0100
+,,306,"            for (int di = 0; di <= 1; ++di) {",0.0100
+,,309,"                if (ii >= 0 && ii < NX && jj >= 0 && jj <= NY) {",0.0200
+,,312,"                    grid.v[idx] += w * p.vy;",0.0100
+,,322,"            grid.u[idx] /= grid.uWeight[idx];",0.0100
+,C:/msys64/ucrt64/include/c++/16.2.0/bits/stl_vector.h,1254,"	return *(this->_M_impl._M_start + __n);",0.0100
+,C:/msys64/ucrt64/include/c++/16.2.0/cmath,265,"  { return __builtin_floorf(__x); }",0.0600
+
+Function,File,Line,SourceCode,"CPU_TIME" (seconds)
+"FLIPSimulator::extrapolateVelocities()",,,,0.1600
+,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp,392,"                if (uValid[face]) continue;",0.0200
+,,395,"                int count = 0;",0.0100
+,,398,"                    if (uValid[n]) {",0.0800
+,,403,"                if (i > 0)      take(i - 1, j);",0.0100
+,,422,"                int count = 0;",0.0100
+,,425,"                    if (vValid[n]) {",0.0200
+,,432,"                if (j > 0)      take(i, j - 1);",0.0100
+
+Function,File,Line,SourceCode,"CPU_TIME" (seconds)
+"FLIPSimulator::updateParticlePositions(float)",,,,0.1600
+,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp,672,"        float subDt = dt / static_cast<float>(substeps);",0.0100
+,,677,"            float mx = std::max(minX, std::min(p.x + 0.5f * subDt * vx0, maxX));",0.0100
+,,678,"            float my = std::max(minY, std::min(p.y + 0.5f * subDt * vy0, maxY));",0.0400
+,,682,"            p.x += subDt * vxm;",0.0100
+,,685,"            if (p.x < minX) {",0.0100
+,,688,"            } else if (p.x > maxX) {",0.0400
+,,693,"                p.y = minY;",0.0100
+,,695,"            } else if (p.y > maxY) {",0.0200
+,C:/msys64/ucrt64/include/c++/16.2.0/bits/stl_algobase.h,261,"      if (__a < __b)",0.0100
+
+Function,File,Line,SourceCode,"CPU_TIME" (seconds)
+"FLIPSimulator::gridToParticle()",,,,0.0600
+,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp,560,"        float picVx = interpolateU(p.x, p.y, grid.u);",0.0100
+,,564,"        float prevVx = interpolateU(p.x, p.y, grid.uPrev);",0.0100
+,,570,"        p.vx = (1.0f - alpha) * picVx + alpha * flipVx;",0.0400
+
+Function,File,Line,SourceCode,"CPU_TIME" (seconds)
+"FLIPSimulator::applyBoundaryConditions()",,,,0.0500
+,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp,499,"            if (leftSolid || rightSolid) {",0.0100
+,,500,"                grid.u[grid.uIndex(i, j)] = 0.0f;",0.0100
+,,507,"        for (int i = 0; i < NX; ++i) {",0.0100
+,,510,"            if (belowSolid || aboveSolid) {",0.0200
+
+Function,File,Line,SourceCode,"CPU_TIME" (seconds)
+"FLIPSimulator::handleCollisions()",,,,0.0400
+,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp,720,"        if (p.x < minX) {",0.0100
+,,725,"        if (p.x > maxX) {",0.0100
+,,735,"        if (p.y > maxY) {",0.0200
+
+Function,File,Line,SourceCode,"CPU_TIME" (seconds)
+"PressureSolver::computeDivergence(Grid&) const",,,,0.0300
+,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/PressureSolver.cpp,62,"        for (int i = 0; i < NX; ++i) {",0.0100
+,,64,"            if (grid.cellType[idx] == CellType::FLUID) {",0.0200
+
+Function,File,Line,SourceCode,"CPU_TIME" (seconds)
+"PressureSolver::computeMaxDivergence(Grid const&) const",,,,0.0200
+,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/PressureSolver.cpp,313,"            if (grid.cellType[idx] == CellType::FLUID) {",0.0100
+,,315,"                if (d > maxDiv) maxDiv = d;",0.0100
+
+Function,File,Line,SourceCode,"CPU_TIME" (seconds)
+"FLIPSimulator::updateCellTypes()",,,,0.0200
+,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp,362,"        if (grid.cellType[idx] != CellType::SOLID) {",0.0100
+,C:/msys64/ucrt64/include/c++/16.2.0/bits/stl_algobase.h,261,"      if (__a < __b)",0.0100
+
+Function,"CPU_TIME" (seconds)
+"ucrtbase.dll!0x1800edeeb" (SYSTEM MODULE FUNCTION),0.0100
+
+Function,"CPU_TIME" (seconds)
+"ucrtbase.dll!0x1800ee2bb" (SYSTEM MODULE FUNCTION),0.0100
+
+
+"CALLGRAPH FOR PROCESS - fluid_sim.exe (PID:28360) (Sort Event - CPU_TIME)"
+FUNCTION TABLE
+FUNCTION,SELF SAMPLES (seconds),INCLUSIVE SAMPLES (seconds),% INCLUSIVE SAMPLES,PATH COUNT,SOURCE FILE,MODULE
+"[ROOT]",0.0000,3.7600,100.00%,18,,
+"main",0.0000,3.7600,100.00%,18,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/main.cpp,c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe
+"runReferenceBenchmark(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, int)",0.0000,3.7600,100.00%,18,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/Benchmark.cpp,c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe
+"fluid_sim.exe!0x140001157",0.0000,3.7600,100.00%,18,,c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe
+"kernel32.dll!0x18002cd87",0.0000,3.7600,100.00%,18,,c:\windows\system32\kernel32.dll
+"ntdll.dll!0x1800acaec",0.0000,3.7600,100.00%,18,,c:\windows\system32\ntdll.dll
+"FLIPSimulator::step(float)",0.0000,3.7200,98.94%,17,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp,c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe
+"FLIPSimulator::solvePressure(float)",0.0000,2.1100,56.12%,5,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp,c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe
+"PressureSolver::solve(Grid&, float) const",2.0600,2.0900,55.59%,3,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/PressureSolver.cpp,c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe
+"FLIPSimulator::updateParticlePositions(float)",0.1600,0.8400,22.34%,3,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp,c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe
+"FLIPSimulator::interpolateU(float, float, std::vector<float, std::allocator<float> > const&) const",0.5600,0.5600,14.89%,2,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp,c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe
+"FLIPSimulator::interpolateV(float, float, std::vector<float, std::allocator<float> > const&) const",0.3400,0.3400,9.04%,2,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp,c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe
+"FLIPSimulator::gridToParticle()",0.0600,0.2800,7.45%,3,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp,c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe
+"FLIPSimulator::particleToGrid()",0.2400,0.2500,6.65%,2,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp,c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe
+"FLIPSimulator::extrapolateVelocities()",0.1600,0.1600,4.26%,1,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp,c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe
+"FLIPSimulator::applyBoundaryConditions()",0.0500,0.0500,1.33%,1,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp,c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe
+"FLIPSimulator::handleCollisions()",0.0400,0.0400,1.06%,1,C:/msys64/ucrt64/include/c++/16.2.0/bits/stl_iterator.h,c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe
+"PressureSolver::computeDivergence(Grid&) const",0.0300,0.0300,0.80%,2,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/PressureSolver.cpp,c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe
+"PressureSolver::computeMaxDivergence(Grid const&) const",0.0200,0.0200,0.53%,2,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/PressureSolver.cpp,c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe
+"FLIPSimulator::updateCellTypes()",0.0200,0.0200,0.53%,1,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp,c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe
+
+CALLGRAPH
+,,                SAMPLES UNDER PARENTS,                PARENTS
+INDEX,INCLUSIVE SAMPLES,SAMPLES IN FUNCTION,FUNCTION,MODULE,SOURCE FILE
+,,                SAMPLES IN CHILDREN,                CHILDREN
+
+,3.7600 (100.00%),0.0000 (0.00%),"[ROOT]",,
+,,                3.7600 (100.00%),"                ntdll.dll!0x1800acaec",c:\windows\system32\ntdll.dll,
+
+,,                3.7600 (100.00%),"                fluid_sim.exe!0x140001157",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,
+,3.7600 (100.00%),0.0000 (0.00%),"main",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/main.cpp
+,,                3.7600 (100.00%),"                runReferenceBenchmark(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, int)",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/Benchmark.cpp
+
+,,                3.7600 (100.00%),"                main",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/main.cpp
+,3.7600 (100.00%),0.0000 (0.00%),"runReferenceBenchmark(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, int)",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/Benchmark.cpp
+,,                3.7200 (98.94%),"                FLIPSimulator::step(float)",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+,,                0.0400 (1.06%),"                FLIPSimulator::handleCollisions()",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/msys64/ucrt64/include/c++/16.2.0/bits/stl_iterator.h
+
+,,                3.7600 (100.00%),"                kernel32.dll!0x18002cd87",c:\windows\system32\kernel32.dll,
+,3.7600 (100.00%),0.0000 (0.00%),"fluid_sim.exe!0x140001157",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,
+,,                3.7600 (100.00%),"                main",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/main.cpp
+
+,,                3.7600 (100.00%),"                ntdll.dll!0x1800acaec",c:\windows\system32\ntdll.dll,
+,3.7600 (100.00%),0.0000 (0.00%),"kernel32.dll!0x18002cd87",c:\windows\system32\kernel32.dll,
+,,                3.7600 (100.00%),"                fluid_sim.exe!0x140001157",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,
+
+,,                3.7600 (100.00%),"                [ROOT]",,
+,3.7600 (100.00%),0.0000 (0.00%),"ntdll.dll!0x1800acaec",c:\windows\system32\ntdll.dll,
+,,                3.7600 (100.00%),"                kernel32.dll!0x18002cd87",c:\windows\system32\kernel32.dll,
+
+,,                3.7200 (100.00%),"                runReferenceBenchmark(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, int)",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/Benchmark.cpp
+,3.7200 (98.94%),0.0000 (0.00%),"FLIPSimulator::step(float)",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+,,                2.1100 (56.72%),"                FLIPSimulator::solvePressure(float)",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+,,                0.8400 (22.58%),"                FLIPSimulator::updateParticlePositions(float)",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+,,                0.2800 (7.53%),"                FLIPSimulator::gridToParticle()",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+,,                0.2500 (6.72%),"                FLIPSimulator::particleToGrid()",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+,,                0.1600 (4.30%),"                FLIPSimulator::extrapolateVelocities()",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+,,                0.0500 (1.34%),"                FLIPSimulator::applyBoundaryConditions()",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+,,                0.0200 (0.54%),"                FLIPSimulator::updateCellTypes()",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+,,                0.0100 (0.27%),"                PressureSolver::computeMaxDivergence(Grid const&) const",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/PressureSolver.cpp
+
+,,                2.1100 (100.00%),"                FLIPSimulator::step(float)",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+,2.1100 (56.12%),0.0000 (0.00%),"FLIPSimulator::solvePressure(float)",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+,,                2.0900 (99.05%),"                PressureSolver::solve(Grid&, float) const",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/PressureSolver.cpp
+,,                0.0100 (0.47%),"                PressureSolver::computeDivergence(Grid&) const",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/PressureSolver.cpp
+,,                0.0100 (0.47%),"                PressureSolver::computeMaxDivergence(Grid const&) const",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/PressureSolver.cpp
+
+,,                2.0900 (100.00%),"                FLIPSimulator::solvePressure(float)",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+,2.0900 (55.59%),2.0600 (98.56%),"PressureSolver::solve(Grid&, float) const",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/PressureSolver.cpp
+,,                0.0200 (0.96%),"                PressureSolver::computeDivergence(Grid&) const",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/PressureSolver.cpp
+,,                0.0100 (0.48%),"                ucrtbase.dll!0x1800ee2bb",c:\windows\system32\ucrtbase.dll,
+
+,,                0.8400 (100.00%),"                FLIPSimulator::step(float)",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+,0.8400 (22.34%),0.1600 (19.05%),"FLIPSimulator::updateParticlePositions(float)",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+,,                0.4700 (55.95%),"                FLIPSimulator::interpolateU(float, float, std::vector<float, std::allocator<float> > const&) const",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+,,                0.2100 (25.00%),"                FLIPSimulator::interpolateV(float, float, std::vector<float, std::allocator<float> > const&) const",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+
+,,                0.4700 (83.93%),"                FLIPSimulator::updateParticlePositions(float)",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+,,                0.0900 (16.07%),"                FLIPSimulator::gridToParticle()",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+,0.5600 (14.89%),0.5600 (100.00%),"FLIPSimulator::interpolateU(float, float, std::vector<float, std::allocator<float> > const&) const",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+
+,,                0.2100 (61.76%),"                FLIPSimulator::updateParticlePositions(float)",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+,,                0.1300 (38.24%),"                FLIPSimulator::gridToParticle()",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+,0.3400 (9.04%),0.3400 (100.00%),"FLIPSimulator::interpolateV(float, float, std::vector<float, std::allocator<float> > const&) const",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+
+,,                0.2800 (100.00%),"                FLIPSimulator::step(float)",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+,0.2800 (7.45%),0.0600 (21.43%),"FLIPSimulator::gridToParticle()",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+,,                0.1300 (46.43%),"                FLIPSimulator::interpolateV(float, float, std::vector<float, std::allocator<float> > const&) const",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+,,                0.0900 (32.14%),"                FLIPSimulator::interpolateU(float, float, std::vector<float, std::allocator<float> > const&) const",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+
+,,                0.2500 (100.00%),"                FLIPSimulator::step(float)",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+,0.2500 (6.65%),0.2400 (96.00%),"FLIPSimulator::particleToGrid()",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+,,                0.0100 (4.00%),"                ucrtbase.dll!0x1800edeeb",c:\windows\system32\ucrtbase.dll,
+
+,,                0.1600 (100.00%),"                FLIPSimulator::step(float)",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+,0.1600 (4.26%),0.1600 (100.00%),"FLIPSimulator::extrapolateVelocities()",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+
+,,                0.0500 (100.00%),"                FLIPSimulator::step(float)",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+,0.0500 (1.33%),0.0500 (100.00%),"FLIPSimulator::applyBoundaryConditions()",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+
+,,                0.0400 (100.00%),"                runReferenceBenchmark(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, int)",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/Benchmark.cpp
+,0.0400 (1.06%),0.0400 (100.00%),"FLIPSimulator::handleCollisions()",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/msys64/ucrt64/include/c++/16.2.0/bits/stl_iterator.h
+
+,,                0.0200 (66.67%),"                PressureSolver::solve(Grid&, float) const",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/PressureSolver.cpp
+,,                0.0100 (33.33%),"                FLIPSimulator::solvePressure(float)",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+,0.0300 (0.80%),0.0300 (100.00%),"PressureSolver::computeDivergence(Grid&) const",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/PressureSolver.cpp
+
+,,                0.0100 (50.00%),"                FLIPSimulator::step(float)",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+,,                0.0100 (50.00%),"                FLIPSimulator::solvePressure(float)",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+,0.0200 (0.53%),0.0200 (100.00%),"PressureSolver::computeMaxDivergence(Grid const&) const",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/PressureSolver.cpp
+
+,,                0.0200 (100.00%),"                FLIPSimulator::step(float)",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp
+,0.0200 (0.53%),0.0200 (100.00%),"FLIPSimulator::updateCellTypes()",c:\users\emira\onedrive\desktop\incompressible-fluid-simulation\build\fluid_sim.exe,C:/Users/emira/OneDrive/Desktop/incompressible-fluid-simulation/src/FLIPSimulator.cpp

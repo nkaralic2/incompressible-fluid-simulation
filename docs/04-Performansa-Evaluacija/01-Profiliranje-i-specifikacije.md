@@ -42,7 +42,7 @@ Time-based profil nad referentnim benchmarkom (200 koraka, fiksni seed). Svaka s
 ```
 
 Napomene (provjereno na uProf 6.0.1520, AMD Ryzen 5 5500H):
-- `tbp` je time-based sampling. Ispisuje upozorenje da će ga u budućim verzijama zamijeniti `hotspots` (to znači i call stack); `hotspots` se testira tek s RelWithDebInfo buildom.
+- `tbp` je time-based sampling. Ispisuje upozorenje da će ga u budućim verzijama zamijeniti `hotspots` (to znači i call stack); `hotspots` s opcijom `-g` radi na RelWithDebInfo buildu (vidi korak 5b).
 - Windows 11 često radi iznad Hyper-V-a, pa u izvještaju piše `Virtual Machine: Yes`. Mjeri se `CPU_TIME` (gdje se troši vrijeme). Hardverske brojače (`cpi`, `branch`, `assess`) ne koristiti dok se ne provjeri da rade.
 - Ako se pojavi greška o dozvolama ili driveru, pokrenuti PowerShell kao Administrator.
 - GUI alternativa: AMD uProf, CPU profiling (Time-based), putanja do `fluid_sim.exe` i argumenti `--reference --version v0-naive --repeats 5`.
@@ -67,6 +67,20 @@ Pravila:
 - Prvih 5 funkcija s vremenom upisati u tabelu rezultata (`02-Tabela-rezultata.md`).
 
 Primjer iz probnog mjerenja (Release build, 128x128, 200 koraka): 9 od 10 najvrućih adresa pripada funkciji `PressureSolver::solve`, a preostala `FLIPSimulator::extrapolateVelocities`. Rezultat pravog mjerenja na `RelWithDebInfo` buildu je u odjeljku 3.
+
+### Korak 5b (opcionalno): call stack (ko koga poziva)
+
+`collect --config hotspots` sam ne sprema lanac poziva. Treba dodati `-g` pri **prikupljanju** (na Windowsu to znači frame pointer, a build ima `-fno-omit-frame-pointer`), a pri izvještaju `--detail -g`:
+
+```powershell
+& "C:\Program Files\AMD\AMDuProf\bin\AMDuProfCLI.exe" collect --config hotspots -g `
+  -o C:\Temp\uprof-v0-cs `
+  .\build\fluid_sim.exe --reference --version v0-naive --repeats 5
+
+& "C:\Program Files\AMD\AMDuProf\bin\AMDuProfCLI.exe" report -i C:\Temp\uprof-v0-cs --detail -g --cutoff 20 --report-output C:\Temp\uprof-v0-cs\report-callstack.csv
+```
+
+Ako se `-g` doda samo pri `report`, ispiše se `WARNING: Ignoring (-g) option as call-stack data is not collected`. U `report-callstack.csv` su sekcije `FUNCTION TABLE` (self i inclusive vrijeme) i `CALLGRAPH` (pozivatelji i pozvane funkcije). Pokretanje benchmarka pod profilerom dopisuje red u `benchmarks/reference.csv`, pa taj red ne zadržavati (vratiti službeni CSV).
 
 ### Korak 6: Sačuvati dokaz
 Napraviti folder `docs/04-Performansa-Evaluacija/profili/v0-naive/` i u njega staviti screenshot hotspots tabele (ili izvezeni CSV) i naziv računara na kojem je mjereno.
@@ -158,9 +172,25 @@ Zbir po funkciji: `PressureSolver::solve` 0.339 s (najmanje 36.8% od 0.922 s), `
 
 Napomena: `scripts/resolve-uprof.ps1` ne ispiše tabelu kad report već sadrži imena (nema adresa za pretvaranje).
 
+### Hotspots s call stackom (2.12.2026, R1)
+
+`collect --config hotspots -g`, isti benchmark. Ukupno 3.76 s, `FLIPSimulator::step` je 98.94%. Inclusive vrijeme po fazama:
+
+| Faza | Inclusive (s) | Udio |
+|---|---|---|
+| `solvePressure` | 2.11 | 56.12% |
+| `updateParticlePositions` (advekcija) | 0.84 | 22.34% |
+| `gridToParticle` | 0.28 | 7.45% |
+| `particleToGrid` | 0.25 | 6.65% |
+| `extrapolateVelocities` | 0.16 | 4.26% |
+| `applyBoundaryConditions` | 0.05 | 1.33% |
+| `handleCollisions` | 0.04 | 1.06% |
+| `updateCellTypes` | 0.02 | 0.53% |
+
+Nalazi: 98.6% vremena `PressureSolver::solve` je u samoj funkciji (petlja solvera). `interpolateU` (0.56 s) zove većinom advekcija (0.47 s, 84%), a manji dio `gridToParticle` (0.09 s). `interpolateV` (0.34 s): 0.21 s pod advekcijom, ostatak pod `gridToParticle`. Dokaz: `profili/v0-naive/report-callstack.csv`. Uzorci su u koracima od 0.01 s, pa su vrijednosti ispod 0.05 s neprecizne.
+
 ### Šta još nije provjereno
 
-- Konfiguracija `hotspots` s call stackom (testirati tek s RelWithDebInfo buildom).
 - Redovi R2 do R4 u tabeli specifikacija (popunjavaju ostali članovi tima).
 
 ### Preostalo za Osobu A (na kraju dana, poslije Osobe B i C)
@@ -168,5 +198,5 @@ Napomena: `scripts/resolve-uprof.ps1` ne ispiše tabelu kad report već sadrži 
 - [x] Profiliranje s pravim referentnim pokretanjem na `RelWithDebInfo` buildu (2.12.2026, vidi ispod).
 - [x] Dokaz sačuvan: `docs/04-Performansa-Evaluacija/profili/v0-naive/report.csv`.
 - [x] Prvih 5 funkcija upisano u `02-Tabela-rezultata.md`.
-- [ ] Probati konfiguraciju `hotspots` s call stackom na `RelWithDebInfo` buildu i dopisati rezultat u ovaj zapisnik.
+- [x] Konfiguracija `hotspots` s call stackom na `RelWithDebInfo` buildu (rezultat ispod).
 - [x] Power mode za R1 upisan (Best performance).

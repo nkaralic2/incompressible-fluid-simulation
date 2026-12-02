@@ -6,7 +6,7 @@ Datum: 29.11.2026. Sva mjerenja i provjere su rađene na računaru R1 (AMD Ryzen
 
 | Osoba | Zadatak | Status |
 |---|---|---|
-| A | Profiler i specifikacije | **Gotovo**: profil s `--reference` urađen, dokaz sačuvan, top 5 u tabeli. Ostaje `hotspots` s call stackom i Power mode za R1 |
+| A | Profiler i specifikacije | **Gotovo**: profil s `--reference` urađen, dokaz sačuvan, top 5 u tabeli. Urađen i `hotspots` s call stackom (`report-callstack.csv`), Power mode za R1 upisan |
 | B | CMake postavka | **Gotovo** na R1, čeka potvrdu da se gradi na računarima ostalih članova |
 | C | Referentni benchmark | **Gotovo**, provjereno na R1 (kontrolni brojevi identični u odvojenim pokretanjima) |
 | D | Git tag i tabela rezultata | **Gotovo lokalno**: tag `v0-naive` na `a1865ad`, prvi red u tabeli upisan. Push čeka dozvolu za upis u repo |
