@@ -90,8 +90,9 @@ void PressureSolver::solve(Grid& grid, float dt) const {
 
     float scale = dx * dx * density / dt;
 
-    std::fill(grid.pressureOld.begin(), grid.pressureOld.end(), 0.0f);
-    std::fill(grid.pressureNew.begin(), grid.pressureNew.end(), 0.0f);
+    // A3: red-black Gauss-Seidel radi in-place nad grid.pressure
+    // (pressureOld/pressureNew se vise ne koriste).
+    std::fill(grid.pressure.begin(), grid.pressure.end(), 0.0f);
 
     lastIterations = maxIterations;
     lastResidual = 0.0f;
@@ -99,76 +100,69 @@ void PressureSolver::solve(Grid& grid, float dt) const {
     initialResidual = 0.0f;
     residualRatio = 0.0f;
 
-    for (int j = 1; j < NY - 1; ++j) {
-        for (int i = 1; i < NX - 1; ++i) {
-            int idx = grid.cellIndex(i, j);
-            if (grid.cellType[idx] == CellType::FLUID) {
-                initialResidual = std::max(initialResidual,
-                    std::fabs(scale * grid.divergence[idx]));
-            }
-        }
+    for (int c = 0; c < 2; ++c) {
+        colorIdx[c].clear();
+        colorDiag[c].clear();
+        colorRhs[c].clear();
     }
 
-    // ---- A2: jednom (prije iteracija) izgradi liste FLUID celija ----
-    // Tip celije i broj susjeda se ne mijenjaju tokom iteracija, pa se
-    // ne racunaju iznova 100 puta. Pritisak u AIR/SOLID celijama je uvijek 0
-    // (baferi su popunjeni nulama, a te celije se nikad ne pisu), pa zbir
-    // susjeda ne treba grananje po tipu.
-    fluidIdx.clear();
-    diagList.clear();
-    rhsList.clear();
     for (int j = 1; j < NY - 1; ++j) {
         for (int i = 1; i < NX - 1; ++i) {
             const int idx = grid.cellIndex(i, j);
             if (grid.cellType[idx] != CellType::FLUID) continue;
+
+            const float rhs = scale * grid.divergence[idx];
+            initialResidual = std::max(initialResidual, std::fabs(rhs));
+
             const int n = (grid.cellType[idx - 1]  != CellType::SOLID)
                         + (grid.cellType[idx + 1]  != CellType::SOLID)
                         + (grid.cellType[idx - NX] != CellType::SOLID)
                         + (grid.cellType[idx + NX] != CellType::SOLID);
-            if (n == 0) continue;   // izolirana celija: pritisak ostaje 0 (kao u v0)
-            fluidIdx.push_back(idx);
-            diagList.push_back(static_cast<float>(n));
-            rhsList.push_back(scale * grid.divergence[idx]);
+            if (n == 0) continue;
+
+            const int c = (i + j) & 1;       // 0 = "crvene", 1 = "crne"
+            colorIdx[c].push_back(idx);
+            colorDiag[c].push_back(static_cast<float>(n));
+            colorRhs[c].push_back(rhs);
         }
     }
-    const int nFluid = static_cast<int>(fluidIdx.size());
+
+    float* p = grid.pressure.data();
     const int interval = std::max(1, checkInterval);
 
     for (int iter = 0; iter < maxIterations; ++iter) {
-        // Pokazivace uzeti SVAKE iteracije: std::swap mijenja koji vektor je "Old"
-        const float* pOld = grid.pressureOld.data();
-        float*       pNew = grid.pressureNew.data();
-
-        for (int k = 0; k < nFluid; ++k) {
-            const int idx = fluidIdx[k];
-            const float sumP = pOld[idx - 1] + pOld[idx + 1] + pOld[idx - NX] + pOld[idx + NX];
-            pNew[idx] = (sumP - rhsList[k]) / diagList[k];
-        }
-
         const bool doCheck = ((iter + 1) % interval == 0) || (iter == maxIterations - 1);
-
         float maxDelta = 0.0f;
-        float maxPressure = 0.0f;
-        float maxPoissonResidual = 0.0f;
-        float maxRhs = 0.0f;
 
-        if (doCheck) {
-            for (int k = 0; k < nFluid; ++k) {
-                const int idx = fluidIdx[k];
-                maxDelta = std::max(maxDelta, std::fabs(pNew[idx] - pOld[idx]));
-                maxPressure = std::max(maxPressure, std::fabs(pNew[idx]));
-
-                const float nb = pNew[idx - 1] + pNew[idx + 1] + pNew[idx - NX] + pNew[idx + NX];
-                const float residual = nb - diagList[k] * pNew[idx] - rhsList[k];
-                maxPoissonResidual = std::max(maxPoissonResidual, std::fabs(residual));
-                maxRhs = std::max(maxRhs, std::fabs(rhsList[k]));
+        // Prvo sve crvene, pa sve crne. Unutar jedne boje su celije nezavisne
+        // (zato ce se ova petlja na Danu 5 moci paralelizirati s OpenMP).
+        for (int c = 0; c < 2; ++c) {
+            const int n = static_cast<int>(colorIdx[c].size());
+            for (int k = 0; k < n; ++k) {
+                const int idx = colorIdx[c][k];
+                const float sumP = p[idx - 1] + p[idx + 1] + p[idx - NX] + p[idx + NX];
+                const float pNew = (sumP - colorRhs[c][k]) / colorDiag[c][k];
+                if (doCheck) maxDelta = std::max(maxDelta, std::fabs(pNew - p[idx]));
+                p[idx] = pNew;
             }
         }
-
-        std::swap(grid.pressureOld, grid.pressureNew);
         lastIterations = iter + 1;
 
         if (doCheck) {
+            float maxPressure = 0.0f;
+            float maxPoissonResidual = 0.0f;
+            float maxRhs = 0.0f;
+            for (int c = 0; c < 2; ++c) {
+                const int n = static_cast<int>(colorIdx[c].size());
+                for (int k = 0; k < n; ++k) {
+                    const int idx = colorIdx[c][k];
+                    maxPressure = std::max(maxPressure, std::fabs(p[idx]));
+                    const float nb = p[idx - 1] + p[idx + 1] + p[idx - NX] + p[idx + NX];
+                    const float residual = nb - colorDiag[c][k] * p[idx] - colorRhs[c][k];
+                    maxPoissonResidual = std::max(maxPoissonResidual, std::fabs(residual));
+                    maxRhs = std::max(maxRhs, std::fabs(colorRhs[c][k]));
+                }
+            }
             lastPressureDelta = maxDelta;
             lastResidual = maxPoissonResidual;
             residualRatio = initialResidual > 0.0f
@@ -180,7 +174,7 @@ void PressureSolver::solve(Grid& grid, float dt) const {
         }
     }
 
-    std::copy(grid.pressureOld.begin(), grid.pressureOld.end(), grid.pressure.begin());
+    // Rezultat je vec u grid.pressure (nema kopiranja iz pressureOld)
     applyPressureGradient(grid, dt);
 }
 
