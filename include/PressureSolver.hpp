@@ -77,6 +77,12 @@ public:
      * @brief Compute and return the average absolute divergence across all FLUID cells.
      */
     float computeAvgDivergence(const Grid& grid) const;
+
+private:
+    // Liste FLUID celija, grade se jednom po pozivu solve() (A2)
+    mutable std::vector<int>   fluidIdx;
+    mutable std::vector<float> diagList;   ///< broj ne-SOLID susjeda
+    mutable std::vector<float> rhsList;    ///< scale * divergence
 };
 
 #endif // PRESSURE_SOLVER_HPP

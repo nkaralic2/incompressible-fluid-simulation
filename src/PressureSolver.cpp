@@ -86,13 +86,10 @@ void PressureSolver::solve(Grid& grid, float dt) const {
     int NY = grid.NY;
     float dx = grid.dx;
 
-    // Compute divergence of the current velocity field
     computeDivergence(grid);
 
-    // scale = dx^2 * rho / dt
     float scale = dx * dx * density / dt;
 
-    // Initialize pressure buffers
     std::fill(grid.pressureOld.begin(), grid.pressureOld.end(), 0.0f);
     std::fill(grid.pressureNew.begin(), grid.pressureNew.end(), 0.0f);
 
@@ -112,79 +109,42 @@ void PressureSolver::solve(Grid& grid, float dt) const {
         }
     }
 
+    // ---- A2: jednom (prije iteracija) izgradi liste FLUID celija ----
+    // Tip celije i broj susjeda se ne mijenjaju tokom iteracija, pa se
+    // ne racunaju iznova 100 puta. Pritisak u AIR/SOLID celijama je uvijek 0
+    // (baferi su popunjeni nulama, a te celije se nikad ne pisu), pa zbir
+    // susjeda ne treba grananje po tipu.
+    fluidIdx.clear();
+    diagList.clear();
+    rhsList.clear();
+    for (int j = 1; j < NY - 1; ++j) {
+        for (int i = 1; i < NX - 1; ++i) {
+            const int idx = grid.cellIndex(i, j);
+            if (grid.cellType[idx] != CellType::FLUID) continue;
+            const int n = (grid.cellType[idx - 1]  != CellType::SOLID)
+                        + (grid.cellType[idx + 1]  != CellType::SOLID)
+                        + (grid.cellType[idx - NX] != CellType::SOLID)
+                        + (grid.cellType[idx + NX] != CellType::SOLID);
+            if (n == 0) continue;   // izolirana celija: pritisak ostaje 0 (kao u v0)
+            fluidIdx.push_back(idx);
+            diagList.push_back(static_cast<float>(n));
+            rhsList.push_back(scale * grid.divergence[idx]);
+        }
+    }
+    const int nFluid = static_cast<int>(fluidIdx.size());
     const int interval = std::max(1, checkInterval);
 
     for (int iter = 0; iter < maxIterations; ++iter) {
-        // ---- Jacobi sweep (nepromijenjen) ----
-        for (int j = 1; j < NY - 1; ++j) {
-            for (int i = 1; i < NX - 1; ++i) {
-                int idx = grid.cellIndex(i, j);
-                if (grid.cellType[idx] != CellType::FLUID) {
-                    grid.pressureNew[idx] = 0.0f;
-                    continue;
-                }
+        // Pokazivace uzeti SVAKE iteracije: std::swap mijenja koji vektor je "Old"
+        const float* pOld = grid.pressureOld.data();
+        float*       pNew = grid.pressureNew.data();
 
-                float sumP = 0.0f;
-                int numNeighbors = 0;
-
-                // Left neighbor (i-1, j)
-                {
-                    int ni = i - 1;
-                    CellType ct = grid.cellType[grid.cellIndex(ni, j)];
-                    if (ct != CellType::SOLID) {
-                        numNeighbors++;
-                        if (ct == CellType::FLUID) {
-                            sumP += grid.pressureOld[grid.cellIndex(ni, j)];
-                        }
-                    }
-                }
-
-                // Right neighbor (i+1, j)
-                {
-                    int ni = i + 1;
-                    CellType ct = grid.cellType[grid.cellIndex(ni, j)];
-                    if (ct != CellType::SOLID) {
-                        numNeighbors++;
-                        if (ct == CellType::FLUID) {
-                            sumP += grid.pressureOld[grid.cellIndex(ni, j)];
-                        }
-                    }
-                }
-
-                // Bottom neighbor (i, j-1)
-                {
-                    int nj = j - 1;
-                    CellType ct = grid.cellType[grid.cellIndex(i, nj)];
-                    if (ct != CellType::SOLID) {
-                        numNeighbors++;
-                        if (ct == CellType::FLUID) {
-                            sumP += grid.pressureOld[grid.cellIndex(i, nj)];
-                        }
-                    }
-                }
-
-                // Top neighbor (i, j+1)
-                {
-                    int nj = j + 1;
-                    CellType ct = grid.cellType[grid.cellIndex(i, nj)];
-                    if (ct != CellType::SOLID) {
-                        numNeighbors++;
-                        if (ct == CellType::FLUID) {
-                            sumP += grid.pressureOld[grid.cellIndex(i, nj)];
-                        }
-                    }
-                }
-
-                if (numNeighbors > 0) {
-                    grid.pressureNew[idx] = (sumP - scale * grid.divergence[idx]) /
-                                            static_cast<float>(numNeighbors);
-                } else {
-                    grid.pressureNew[idx] = 0.0f;
-                }
-            }
+        for (int k = 0; k < nFluid; ++k) {
+            const int idx = fluidIdx[k];
+            const float sumP = pOld[idx - 1] + pOld[idx + 1] + pOld[idx - NX] + pOld[idx + NX];
+            pNew[idx] = (sumP - rhsList[k]) / diagList[k];
         }
 
-        // ---- A1: provjera konvergencije samo svakih `interval` iteracija ----
         const bool doCheck = ((iter + 1) % interval == 0) || (iter == maxIterations - 1);
 
         float maxDelta = 0.0f;
@@ -193,36 +153,15 @@ void PressureSolver::solve(Grid& grid, float dt) const {
         float maxRhs = 0.0f;
 
         if (doCheck) {
-            // MORA ostati prije std::swap: poredi pressureNew s pressureOld
-            for (int j = 1; j < NY - 1; ++j) {
-                for (int i = 1; i < NX - 1; ++i) {
-                    int idx = grid.cellIndex(i, j);
-                    if (grid.cellType[idx] == CellType::FLUID) {
-                        maxDelta = std::max(maxDelta,
-                            std::fabs(grid.pressureNew[idx] - grid.pressureOld[idx]));
-                        maxPressure = std::max(maxPressure, std::fabs(grid.pressureNew[idx]));
+            for (int k = 0; k < nFluid; ++k) {
+                const int idx = fluidIdx[k];
+                maxDelta = std::max(maxDelta, std::fabs(pNew[idx] - pOld[idx]));
+                maxPressure = std::max(maxPressure, std::fabs(pNew[idx]));
 
-                        float neighborPressure = 0.0f;
-                        int nonSolidNeighbors = 0;
-                        const int neighborI[] = {i - 1, i + 1, i, i};
-                        const int neighborJ[] = {j, j, j - 1, j + 1};
-                        for (int neighbor = 0; neighbor < 4; ++neighbor) {
-                            int neighborIdx = grid.cellIndex(neighborI[neighbor], neighborJ[neighbor]);
-                            CellType neighborType = grid.cellType[neighborIdx];
-                            if (neighborType != CellType::SOLID) {
-                                ++nonSolidNeighbors;
-                                if (neighborType == CellType::FLUID) {
-                                    neighborPressure += grid.pressureNew[neighborIdx];
-                                }
-                            }
-                        }
-                        float rhs = scale * grid.divergence[idx];
-                        float residual = neighborPressure -
-                            static_cast<float>(nonSolidNeighbors) * grid.pressureNew[idx] - rhs;
-                        maxPoissonResidual = std::max(maxPoissonResidual, std::fabs(residual));
-                        maxRhs = std::max(maxRhs, std::fabs(rhs));
-                    }
-                }
+                const float nb = pNew[idx - 1] + pNew[idx + 1] + pNew[idx - NX] + pNew[idx + NX];
+                const float residual = nb - diagList[k] * pNew[idx] - rhsList[k];
+                maxPoissonResidual = std::max(maxPoissonResidual, std::fabs(residual));
+                maxRhs = std::max(maxRhs, std::fabs(rhsList[k]));
             }
         }
 
@@ -241,10 +180,7 @@ void PressureSolver::solve(Grid& grid, float dt) const {
         }
     }
 
-    // Final result is in pressureOld after the last swap
     std::copy(grid.pressureOld.begin(), grid.pressureOld.end(), grid.pressure.begin());
-
-    // Apply pressure gradient to correct velocities
     applyPressureGradient(grid, dt);
 }
 
