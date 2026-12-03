@@ -18,6 +18,8 @@
 
 #include "Grid.hpp"
 
+#include <vector>
+
 /**
  * @class PressureSolver
  * @brief Jacobi-based pressure solver for the incompressible Navier-Stokes equations.
@@ -32,6 +34,7 @@ public:
     mutable float lastPressureDelta;
     mutable float initialResidual;
     mutable float residualRatio;
+    int checkInterval;    ///< Provjera konvergencije svakih N iteracija (zadano 10)
 
     PressureSolver();
     PressureSolver(int maxIter, float rho, float convergenceTolerance = 1.0e-4f);
