@@ -22,6 +22,7 @@
 #include "Grid.hpp"
 #include "PressureSolver.hpp"
 
+#include <cstdint>
 #include <vector>
 #include <string>
 
@@ -144,6 +145,12 @@ public:
     void writeParticleData(int stepNumber) const;
 
 private:
+    // Scratch masks for velocity extrapolation.
+    std::vector<std::uint8_t> uValid;
+    std::vector<std::uint8_t> vValid;
+    std::vector<std::uint8_t> uNext;
+    std::vector<std::uint8_t> vNext;
+
     /// Initialize the grid structure.
     void initializeGrid();
 

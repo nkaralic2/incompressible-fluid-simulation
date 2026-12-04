@@ -77,3 +77,21 @@ Pravila:
 ## Šta se bilježi u koloni "Šta je promijenjeno"
 
 Jedna rečenica: koja funkcija, koja promjena, zašto (npr. "Jacobi petlja paralelizovana s OpenMP, `#pragma omp parallel for` po redovima"). Ako je promjena mijenjala numeričke rezultate, napisati i to.
+
+## Dan 3 — mreža i alokacije
+
+Analiza Dana 2 našla je osam privremenih alokacija pri svakom pozivu `extrapolateVelocities()`. uProf je toj funkciji pripisao oko 4–6% CPU vremena. Polja mreže već se čuvaju u ravnim nizovima.
+
+Simulator sada pri konstruisanju rezerviše četiri bafera maski i ponovo ih koristi pri svakom koraku. Ista petlja obrađuje horizontalne i vertikalne brzine. Zamjena trenutne i sljedeće maske na kraju svakog prolaza čuva pravilo da tek popunjena lica učestvuju od sljedećeg prolaza. Zadržano je kopiranje oznaka između već rezervisanih maski jer su dvije isprobane varijante bez tog kopiranja imale više medijane u mjerenju same funkcije.
+
+Mjereno u odnosu na `5699efe` na AMD Ryzen 5 3500U, MSYS2 GNU g++ 16.2.0, `RelWithDebInfo`, jedna nit. Referenca je pet naizmjeničnih pokretanja po verziji (128×128, 200 koraka, seed 42, 13 137 čestica). Izdvojeno mjerenje ekstrapolacije koristi isti snimak polja, 301 poziv po seriji i medijan pet serija. Priprema polja je izvan mjerenog intervala.
+
+| Mjerenje | Prije | Poslije |
+|---|---:|---:|
+| Alokacije po pozivu ekstrapolacije, od prvog poziva | 8 | 0 |
+| Ekstrapolacija, medijan (µs po pozivu) | 320.6 | 316.1 |
+| Ekstrapolacija, raspon pet medijana (µs) | 303.3–412.8 | 286.7–392.3 |
+| Cijela simulacija, medijan (ms/korak) | 7.723 | 7.793 |
+| Cijela simulacija, raspon (ms/korak) | 7.507–8.435 | 7.566–7.822 |
+
+Ponovljene alokacije su uklonjene. Rasponi vremena se preklapaju, pa mjerenja ne potvrđuju ubrzanje cijele simulacije. Prošlo je 11/11 postojećih testova i posebna provjera širenja brzine na tačno tri sloja. Kontrolni brojevi su identični (`prosj_x=1.821539885`, `prosj_y=0.077361223`, `kineticka_energija=507.133683767`). CSV kadrovi identični su na obje provjerene mreže, 11/11 na 128×128 i 5/5 na 96×64.

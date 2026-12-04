@@ -45,6 +45,51 @@ void prepareParticleOutput(const std::string& directory) {
     }
 }
 
+void extrapolateComponent(int width, int height, std::vector<float>& velocities,
+                          const std::vector<float>& weights, std::vector<std::uint8_t>& valid,
+                          std::vector<std::uint8_t>& next) {
+    const std::size_t size = velocities.size();
+    valid.resize(size);
+    next.resize(size);
+    float* const field = velocities.data();
+    auto* currentMask = valid.data();
+    auto* nextMask = next.data();
+    for (std::size_t i = 0; i < size; ++i) {
+        currentMask[i] = weights[i] > 0.0f;
+    }
+
+    for (int layer = 0; layer < 3; ++layer) {
+        // Keep existing marks and read only faces known at the start of this pass.
+        std::copy_n(currentMask, size, nextMask);
+        for (int j = 0; j < height; ++j) {
+            const int row = j * width;
+            for (int i = 0; i < width; ++i) {
+                const int face = row + i;
+                if (currentMask[face]) continue;
+
+                float sum = 0.0f;
+                int count = 0;
+                const auto take = [&](int neighbor) {
+                    if (currentMask[neighbor]) {
+                        sum += field[neighbor];
+                        ++count;
+                    }
+                };
+                if (i > 0) take(face - 1);
+                if (i + 1 < width) take(face + 1);
+                if (j > 0) take(face - width);
+                if (j + 1 < height) take(face + width);
+
+                if (count > 0) {
+                    field[face] = sum / static_cast<float>(count);
+                    nextMask[face] = 1;
+                }
+            }
+        }
+        std::swap(currentMask, nextMask);
+    }
+}
+
 }
 
 bool SimConfig::validate(std::string& error) const {
@@ -85,6 +130,10 @@ FLIPSimulator::FLIPSimulator(const SimConfig& cfg)
     : config(checkedConfig(cfg))
     , grid(config.gridNX, config.gridNY, config.cellSize())
     , pressureSolver(config.pressureIterations, config.density, config.pressureTolerance)
+    , uValid(grid.u.size())
+    , vValid(grid.v.size())
+    , uNext(grid.u.size())
+    , vNext(grid.v.size())
 {
 }
 
@@ -370,78 +419,8 @@ void FLIPSimulator::updateCellTypes() {
 // ============================================================================
 
 void FLIPSimulator::extrapolateVelocities() {
-    const int NX = grid.NX;
-    const int NY = grid.NY;
-
-    // valid = lice koje je P2G stvarno popunio (težina > 0)
-    std::vector<std::uint8_t> uValid(grid.u.size(), 0);
-    std::vector<std::uint8_t> vValid(grid.v.size(), 0);
-    for (std::size_t k = 0; k < uValid.size(); ++k) uValid[k] = grid.uWeight[k] > 0.0f;
-    for (std::size_t k = 0; k < vValid.size(); ++k) vValid[k] = grid.vWeight[k] > 0.0f;
-
-    // Svaki sloj širi brzinu za jedno lice u zrak. Čita se samo iz lica
-    // koja su bila validna na početku sloja (uValid), a nova se upisuju u uNext.
-    for (int layer = 0; layer < 3; ++layer) {
-        std::vector<std::uint8_t> uNext = uValid;
-        std::vector<std::uint8_t> vNext = vValid;
-
-        // ---- u-lica: (NX+1) x NY ----
-        for (int j = 0; j < NY; ++j) {
-            for (int i = 0; i <= NX; ++i) {
-                const int face = grid.uIndex(i, j);
-                if (uValid[face]) continue;
-
-                float sum = 0.0f;
-                int count = 0;
-                auto take = [&](int ni, int nj) {
-                    const int n = grid.uIndex(ni, nj);
-                    if (uValid[n]) {
-                        sum += grid.u[n];
-                        ++count;
-                    }
-                };
-                if (i > 0)      take(i - 1, j);
-                if (i < NX)     take(i + 1, j);
-                if (j > 0)      take(i, j - 1);
-                if (j < NY - 1) take(i, j + 1);
-
-                if (count > 0) {
-                    grid.u[face] = sum / static_cast<float>(count);
-                    uNext[face] = 1;
-                }
-            }
-        }
-
-        // ---- v-lica: NX x (NY+1) ----
-        for (int j = 0; j <= NY; ++j) {
-            for (int i = 0; i < NX; ++i) {
-                const int face = grid.vIndex(i, j);
-                if (vValid[face]) continue;
-
-                float sum = 0.0f;
-                int count = 0;
-                auto take = [&](int ni, int nj) {
-                    const int n = grid.vIndex(ni, nj);
-                    if (vValid[n]) {
-                        sum += grid.v[n];
-                        ++count;
-                    }
-                };
-                if (i > 0)      take(i - 1, j);
-                if (i < NX - 1) take(i + 1, j);
-                if (j > 0)      take(i, j - 1);
-                if (j < NY)     take(i, j + 1);
-
-                if (count > 0) {
-                    grid.v[face] = sum / static_cast<float>(count);
-                    vNext[face] = 1;
-                }
-            }
-        }
-
-        uValid.swap(uNext);
-        vValid.swap(vNext);
-    }
+    extrapolateComponent(grid.NX + 1, grid.NY, grid.u, grid.uWeight, uValid, uNext);
+    extrapolateComponent(grid.NX, grid.NY + 1, grid.v, grid.vWeight, vValid, vNext);
 }
 
 // ============================================================================
