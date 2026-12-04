@@ -45,6 +45,67 @@ void prepareParticleOutput(const std::string& directory) {
     }
 }
 
+void scatterVelocity(float x, float y, float velocity, int width, int height,
+                     std::vector<float>& field, std::vector<float>& weights) {
+    const int i0 = static_cast<int>(std::floor(x));
+    const int j0 = static_cast<int>(std::floor(y));
+    const float sx = x - static_cast<float>(i0);
+    const float sy = y - static_cast<float>(j0);
+    const float xWeights[] = {1.0f - sx, sx};
+    const float yWeights[] = {1.0f - sy, sy};
+
+    const auto addFace = [&](int index, float weight) {
+        field[index] += weight * velocity;
+        weights[index] += weight;
+    };
+
+    if (i0 >= 0 && i0 < width - 1 && j0 >= 0 && j0 < height - 1) {
+        // All four faces are inside the field, so a single bounds check is enough.
+        const int base = j0 * width + i0;
+        addFace(base,             xWeights[0] * yWeights[0]);
+        addFace(base + 1,         xWeights[1] * yWeights[0]);
+        addFace(base + width,     xWeights[0] * yWeights[1]);
+        addFace(base + width + 1, xWeights[1] * yWeights[1]);
+        return;
+    }
+
+    for (int dj = 0; dj < 2; ++dj) {
+        const int j = j0 + dj;
+        if (j < 0 || j >= height) continue;
+        for (int di = 0; di < 2; ++di) {
+            const int i = i0 + di;
+            if (i >= 0 && i < width) {
+                addFace(j * width + i, xWeights[di] * yWeights[dj]);
+            }
+        }
+    }
+}
+
+struct BilinearSample {
+    int i00, i10, i01, i11;
+    float w00, w10, w01, w11;
+
+    float interpolate(const std::vector<float>& field) const {
+        return w00 * field[i00] + w10 * field[i10]
+             + w01 * field[i01] + w11 * field[i11];
+    }
+};
+
+BilinearSample makeBilinearSample(float x, float y, int width, int height) {
+    const int i0 = static_cast<int>(std::floor(x));
+    const int j0 = static_cast<int>(std::floor(y));
+    const float sx = x - static_cast<float>(i0);
+    const float sy = y - static_cast<float>(j0);
+    const int left = std::clamp(i0, 0, width - 1);
+    const int right = std::clamp(i0 + 1, 0, width - 1);
+    const int bottom = std::clamp(j0, 0, height - 1) * width;
+    const int top = std::clamp(j0 + 1, 0, height - 1) * width;
+
+    return {bottom + left, bottom + right, top + left, top + right,
+            (1.0f - sx) * (1.0f - sy), sx * (1.0f - sy),
+            (1.0f - sx) * sy, sx * sy};
+}
+
 }
 
 bool SimConfig::validate(std::string& error) const {
@@ -244,10 +305,9 @@ void FLIPSimulator::run() {
 // ============================================================================
 
 void FLIPSimulator::particleToGrid() {
-    float dx = grid.dx;
-    float invDx = grid.invDx;
-    int NX = grid.NX;
-    int NY = grid.NY;
+    const float invDx = grid.invDx;
+    const int nx = grid.NX;
+    const int ny = grid.NY;
 
     // Clear velocity and weight accumulators
     std::fill(grid.u.begin(), grid.u.end(), 0.0f);
@@ -256,64 +316,10 @@ void FLIPSimulator::particleToGrid() {
     std::fill(grid.vWeight.begin(), grid.vWeight.end(), 0.0f);
 
     for (const auto& p : particles) {
-        // ---- Scatter vx onto u-faces ----
-        // u-faces are at positions (i*dx, (j+0.5)*dx)
-        // Convert particle position to u-face grid coordinates
-        float ux = p.x * invDx;
-        float uy = p.y * invDx - 0.5f;
-
-        int i0 = static_cast<int>(std::floor(ux));
-        int j0 = static_cast<int>(std::floor(uy));
-
-        float sx = ux - static_cast<float>(i0);  // fractional part in x
-        float sy = uy - static_cast<float>(j0);  // fractional part in y
-
-        // Bilinear weights
-        float w00 = (1.0f - sx) * (1.0f - sy);
-        float w10 = sx * (1.0f - sy);
-        float w01 = (1.0f - sx) * sy;
-        float w11 = sx * sy;
-
-        // Accumulate onto the four nearest u-faces
-        // u has dimensions (NX+1) x NY, valid indices: i ∈ [0,NX], j ∈ [0,NY-1]
-        for (int dj = 0; dj <= 1; ++dj) {
-            for (int di = 0; di <= 1; ++di) {
-                int ii = i0 + di;
-                int jj = j0 + dj;
-                if (ii >= 0 && ii <= NX && jj >= 0 && jj < NY) {
-                    float w = (di == 0 ? (1.0f - sx) : sx) * (dj == 0 ? (1.0f - sy) : sy);
-                    int idx = grid.uIndex(ii, jj);
-                    grid.u[idx] += w * p.vx;
-                    grid.uWeight[idx] += w;
-                }
-            }
-        }
-
-        // ---- Scatter vy onto v-faces ----
-        // v-faces are at positions ((i+0.5)*dx, j*dx)
-        float vx = p.x * invDx - 0.5f;
-        float vy = p.y * invDx;
-
-        i0 = static_cast<int>(std::floor(vx));
-        j0 = static_cast<int>(std::floor(vy));
-
-        sx = vx - static_cast<float>(i0);
-        sy = vy - static_cast<float>(j0);
-
-        // Accumulate onto the four nearest v-faces
-        // v has dimensions NX x (NY+1), valid indices: i ∈ [0,NX-1], j ∈ [0,NY]
-        for (int dj = 0; dj <= 1; ++dj) {
-            for (int di = 0; di <= 1; ++di) {
-                int ii = i0 + di;
-                int jj = j0 + dj;
-                if (ii >= 0 && ii < NX && jj >= 0 && jj <= NY) {
-                    float w = (di == 0 ? (1.0f - sx) : sx) * (dj == 0 ? (1.0f - sy) : sy);
-                    int idx = grid.vIndex(ii, jj);
-                    grid.v[idx] += w * p.vy;
-                    grid.vWeight[idx] += w;
-                }
-            }
-        }
+        const float x = p.x * invDx;
+        const float y = p.y * invDx;
+        scatterVelocity(x, y - 0.5f, p.vx, nx + 1, ny, grid.u, grid.uWeight);
+        scatterVelocity(x - 0.5f, y, p.vy, nx, ny + 1, grid.v, grid.vWeight);
     }
 
     // Normalize by weights
@@ -553,22 +559,28 @@ void FLIPSimulator::solvePressure(float dt) {
 // ============================================================================
 
 void FLIPSimulator::gridToParticle() {
-    float alpha = config.flipAlpha;
+    const float alpha = config.flipAlpha;
+    const float picWeight = 1.0f - alpha;
+    const float invDx = grid.invDx;
 
     for (auto& p : particles) {
+        const float x = p.x * invDx;
+        const float y = p.y * invDx;
+        // Both velocity fields use the same faces and weights for this position.
+        const BilinearSample u = makeBilinearSample(x, y - 0.5f, grid.NX + 1, grid.NY);
+        const BilinearSample v = makeBilinearSample(x - 0.5f, y, grid.NX, grid.NY + 1);
+
         // PIC: interpolate corrected grid velocity directly
-        float picVx = interpolateU(p.x, p.y, grid.u);
-        float picVy = interpolateV(p.x, p.y, grid.v);
+        const float picVx = u.interpolate(grid.u);
+        const float picVy = v.interpolate(grid.v);
 
         // FLIP: particle velocity + grid velocity change
-        float prevVx = interpolateU(p.x, p.y, grid.uPrev);
-        float prevVy = interpolateV(p.x, p.y, grid.vPrev);
-        float flipVx = p.vx + (picVx - prevVx);
-        float flipVy = p.vy + (picVy - prevVy);
+        const float flipVx = p.vx + (picVx - u.interpolate(grid.uPrev));
+        const float flipVy = p.vy + (picVy - v.interpolate(grid.vPrev));
 
         // Blend PIC and FLIP
-        p.vx = (1.0f - alpha) * picVx + alpha * flipVx;
-        p.vy = (1.0f - alpha) * picVy + alpha * flipVy;
+        p.vx = picWeight * picVx + alpha * flipVx;
+        p.vy = picWeight * picVy + alpha * flipVy;
     }
 }
 
