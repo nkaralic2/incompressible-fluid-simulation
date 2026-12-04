@@ -42,21 +42,6 @@ Svaki novi red: jedan git tag, jedna promjena, jedno mjerenje.
 
 **Napomena uz v0-naive:** službeno mjerenje 2.12.2026 na R1, na punjaču, zatvoreni programi, OneDrive pauziran. Medijan od 5 ponavljanja 926.043 ms (min 910.695, max 962.596). Kontrolni brojevi: `prosj_x` 1.821539885, `prosj_y` 0.077361223, `kineticka_energija` 507.133683767 (identični probnim pokretanjima). Broj čestica 13137.
 
-## Dan 3 — ponovna upotreba bafera za ekstrapolaciju
-
-Poređenje commita `f54bf49` i grane `feature/grid-buffers` na računaru s AMD Ryzen 5 3500U, Windows build 19045, profil napajanja Balanced. Oba builda koriste GNU g++ 16.2.0, `RelWithDebInfo` i jednu nit. Svaki red je medijan pet referentnih izvršavanja (128×128, 200 koraka, seed 42, 13137 čestica). Redoslijed mjerenja bio je prije 1, poslije 1, poslije 2, prije 2.
-
-| Verzija | Blok | Medijan (ms/korak) | Medijan (ms ukupno) | Min–max (ms ukupno) |
-|---|---:|---:|---:|---:|
-| Prije izmjene | 1 | 11.693 | 2338.516 | 1837.483–3487.619 |
-| Ponovna upotreba bafera | 1 | 13.539 | 2707.849 | 2139.221–3002.014 |
-| Prije izmjene | 2 | 10.196 | 2039.195 | 1724.876–3323.696 |
-| Ponovna upotreba bafera | 2 | 12.311 | 2462.127 | 2056.051–3927.194 |
-
-Medijan cijele simulacije bio je viši poslije izmjene u oba bloka, uz široke raspone pojedinačnih vremena. Ova mjerenja ne potvrđuju ubrzanje cijele simulacije. Lokalna provjera s brojanjem poziva `operator new` u `extrapolateVelocities()` na mreži 128×96 dala je 8, 8, 8 alokacija kroz prva tri poziva prije izmjene i 4, 0, 0 poslije izmjene.
-
-Prošlo je 11/11 testova. Kontrolne vrijednosti u sve četiri serije bile su identične (`prosj_x=1.821539885`, `prosj_y=0.077361223`, `kineticka_energija=507.133683767`).
-
 ## Profil v0-naive (top 5 funkcija)
 
 AMD uProf 6.0.1520, `collect --config tbp`, R1, `RelWithDebInfo` build, `--reference --version v0-naive --repeats 5`. Ukupno CPU vrijeme procesa 4.693 s (pod profilerom medijan 940.617 ms, 4.703 ms/korak). Dokaz: `profili/v0-naive/report.csv`.
