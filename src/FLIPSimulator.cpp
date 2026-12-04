@@ -373,20 +373,17 @@ void FLIPSimulator::extrapolateVelocities() {
     const int NX = grid.NX;
     const int NY = grid.NY;
 
-    uValid.resize(grid.u.size());
-    vValid.resize(grid.v.size());
-    uNext.resize(grid.u.size());
-    vNext.resize(grid.v.size());
-
     // valid = lice koje je P2G stvarno popunio (težina > 0)
+    std::vector<std::uint8_t> uValid(grid.u.size(), 0);
+    std::vector<std::uint8_t> vValid(grid.v.size(), 0);
     for (std::size_t k = 0; k < uValid.size(); ++k) uValid[k] = grid.uWeight[k] > 0.0f;
     for (std::size_t k = 0; k < vValid.size(); ++k) vValid[k] = grid.vWeight[k] > 0.0f;
 
     // Svaki sloj širi brzinu za jedno lice u zrak. Čita se samo iz lica
     // koja su bila validna na početku sloja (uValid), a nova se upisuju u uNext.
     for (int layer = 0; layer < 3; ++layer) {
-        std::copy(uValid.begin(), uValid.end(), uNext.begin());
-        std::copy(vValid.begin(), vValid.end(), vNext.begin());
+        std::vector<std::uint8_t> uNext = uValid;
+        std::vector<std::uint8_t> vNext = vValid;
 
         // ---- u-lica: (NX+1) x NY ----
         for (int j = 0; j < NY; ++j) {
