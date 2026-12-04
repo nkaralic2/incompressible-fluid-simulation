@@ -92,23 +92,3 @@ Pravila:
 ## Šta se bilježi u koloni "Šta je promijenjeno"
 
 Jedna rečenica: koja funkcija, koja promjena, zašto (npr. "Jacobi petlja paralelizovana s OpenMP, `#pragma omp parallel for` po redovima"). Ako je promjena mijenjala numeričke rezultate, napisati i to.
-
-## Dan 3 — prenos brzina između čestica i mreže
-
-Na grani `feature/transfer`, P2G provjerava granice za sva četiri susjedna lica odjednom kad su sva četiri unutar mreže. Uz rub provjerava pojedinačna lica. G2P ponovo koristi iste indekse i bilinearne težine za trenutno i prethodno polje brzine.
-
-Poređenje s početnim commitom `f54bf49` na AMD Ryzen 5 3500U, Windows build 19045, profil napajanja Balanced, GNU g++ 16.2.0, `RelWithDebInfo` i jedna nit. U oba builda korištena je mreža 128×128, 200 koraka, seed 42 i 13137 čestica. Za mjerenje faza korišten je `--timed --nx 128 --ny 128 --steps 200 --seed 42 --no-output`, po pet pokretanja za svaki build uz izmjenjivan redoslijed.
-
-| Faza | Medijan prije (ms za 200 koraka) | Raspon prije (ms) | Medijan poslije (ms za 200 koraka) | Raspon poslije (ms) |
-|---|---:|---:|---:|---:|
-| P2G | 228.13 | 209.30–249.94 | 205.05 | 192.09–255.70 |
-| G2P | 194.02 | 177.68–218.84 | 94.80 | 88.70–111.25 |
-
-G2P je potrošio 51.1% manje vremena. P2G faza uključuje klasifikaciju ćelija, ekstrapolaciju i kopiranje brzina. Njen medijan je niži za 10.1%, uz preklapanje raspona.
-
-| Referentni blok | Prije (ms/korak) | Prije min–max (ms ukupno) | Poslije (ms/korak) | Poslije min–max (ms ukupno) |
-|---|---:|---:|---:|---:|
-| 1 | 10.463 | 1747.204–2356.968 | 7.672 | 1486.556–1694.688 |
-| 2 | 8.518 | 1569.146–2071.391 | 7.247 | 1423.313–1509.703 |
-
-Svaka vrijednost `ms/korak` u referentnoj tabeli je medijan pet ponavljanja iste konfiguracije. Svih 11 testova je prošlo, a kontrolne vrijednosti su identične u sva četiri bloka (`prosj_x=1.821539885`, `prosj_y=0.077361223`, `kineticka_energija=507.133683767`). Na dodatnoj provjeri mreže 11×7, rezultati oba prenosa poklopili su se tačno i za čestice u unutrašnjosti, na rubu i odmah izvan mreže.
