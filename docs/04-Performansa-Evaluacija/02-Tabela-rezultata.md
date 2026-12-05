@@ -80,7 +80,7 @@ Jedna rečenica: koja funkcija, koja promjena, zašto (npr. "Jacobi petlja paral
 
 ## Dan 3 — mreža i alokacije
 
-Analiza Dana 2 našla je osam privremenih alokacija pri svakom pozivu `extrapolateVelocities()`. uProf je toj funkciji pripisao oko 4–6% CPU vremena. Polja mreže već se čuvaju u ravnim nizovima.
+Analiza v0 našla je osam privremenih alokacija pri svakom pozivu `extrapolateVelocities()`. uProf je toj funkciji pripisao oko 4–6% CPU vremena. Polja mreže već se čuvaju u ravnim nizovima.
 
 Simulator sada pri konstruisanju rezerviše četiri bafera maski i ponovo ih koristi pri svakom koraku. Ista petlja obrađuje horizontalne i vertikalne brzine. Zamjena trenutne i sljedeće maske na kraju svakog prolaza čuva pravilo da tek popunjena lica učestvuju od sljedećeg prolaza. Zadržano je kopiranje oznaka između već rezervisanih maski jer su dvije isprobane varijante bez tog kopiranja imale više medijane u mjerenju same funkcije.
 
