@@ -112,7 +112,7 @@ Zatim popuniti red u tabeli (jedan red po računaru):
 | Oznaka | Vlasnik | CPU model | Jezgara / niti | Maks. takt (MHz) | RAM (GB) | OS | Kompajler | Power mode |
 |---|---|---|---|---|---|---|---|---|
 | R1 | Emira | AMD Ryzen 5 5500H with Radeon Graphics | 4 / 8 | 3301 (prijavljeni takt) | 13.9 | Windows 11 Home Single Language (10.0.26200) | GNU g++ 16.2.0 (MSYS2 UCRT64) | Best performance |
-| R2 | | | | | | | | |
+| R2 | Osoba B, Dan 4 | AMD Ryzen 5 3500U with Radeon Vega Mobile Gfx | 4 / 8 | 2100 (prijavljeni takt) | 9.9 | Windows 10 Pro (10.0.19045) | GNU g++ 16.2.0 (MSYS2 UCRT64) | Balanced, na punjaču |
 | R3 | | | | | | | | |
 | R4 | | | | | | | | |
 

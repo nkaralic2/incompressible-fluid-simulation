@@ -1,0 +1,2 @@
+verzija,broj_niti,ukupno_ms,ms_po_koraku,broj_cestica,koraka,mreza,ponavljanja,prosj_x,prosj_y,kineticka_energija
+v0-naive,1,1603.318,8.017,13137,200,128x128,10,1.821539885,0.077361223,507.133683767
