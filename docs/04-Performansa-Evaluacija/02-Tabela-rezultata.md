@@ -78,7 +78,7 @@ Pravila:
 
 Jedna rečenica: koja funkcija, koja promjena, zašto (npr. "Jacobi petlja paralelizovana s OpenMP, `#pragma omp parallel for` po redovima"). Ako je promjena mijenjala numeričke rezultate, napisati i to.
 
-## Dan 3 — Osoba D, validacija simulacije
+## Optimizacija - validacija simulacije
 
 Na AMD Ryzen 5 3500U provjereni su dostupni commitovi solvera, grid bafera i transfera. Svaki commit izgrađen je zasebno sa GNU g++ 16.2.0, `-O2 -g -DNDEBUG -fno-omit-frame-pointer`. Za sve verzije korišten je isti ulaz (128×128, 200 koraka, seed 42, 13 137 čestica, jedna nit). Provjera obuhvata `--test`, kontrolne brojeve iz `--reference` i poređenje svih 11 CSV kadrova s referencom `v0-naive`.
 
