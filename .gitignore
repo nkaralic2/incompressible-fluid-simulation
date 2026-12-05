@@ -37,3 +37,6 @@ build.ninja
 
 # Logs
 compiler_log.txt
+
+# Simulation output
+output/
