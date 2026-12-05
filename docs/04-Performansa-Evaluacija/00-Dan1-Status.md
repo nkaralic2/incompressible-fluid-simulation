@@ -48,7 +48,7 @@ Zaključak: `USE_NATIVE` build nije bit-po-bit isti kao zadani, pa se kontrolni 
 | Računar | Član | Build type | Testovi |
 |---|---|---|---|
 | R1 | Emira | RelWithDebInfo | 11/11 |
-| R2 | | | |
+| R2 | Osoba B, Dan 4 | RelWithDebInfo | 11/11 za `v0-naive` i `v1-sequential` (provjereno 5.12.2026) |
 | R3 | | | |
 | R4 | | | |
 

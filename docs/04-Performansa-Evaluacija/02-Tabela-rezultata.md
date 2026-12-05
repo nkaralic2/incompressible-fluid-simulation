@@ -33,6 +33,8 @@ Ubrzanje se računa samo između mjerenja **na istom računaru** (R1 do R4, vidi
 | Verzija | Git tag / commit | Računar | Broj niti | ms/korak | Ukupno (ms) | Ubrzanje vs v0 | Kontrolni brojevi OK | Šta je promijenjeno |
 |---|---|---|---|---|---|---|---|---|
 | v0-naive | `v0-naive` / `a1865ad` | R1 | 1 | 4.630 | 926.043 | 1.00x | referentni | Početna sekvencijalna verzija, zamrznuta |
+| v0-naive | `v0-naive` / `a1865ad` | R2 | 1 | 8.666 | 1733.104 | 1.00x | referentni | Početna verzija, bazno mjerenje za Dan 4 na R2 |
+| v1-sequential | `v1-sequential` / `0f63305` | R2 | 1 | 2.707 | 541.440 | 3.20x | identični v0 | Jacobi V2, optimizovani FLIP transferi i ponovna upotreba bafera |
 | v1-pressure | | | | | | | | |
 | v2-transfer | | | | | | | | |
 | v3-advection | | | | | | | | |
@@ -162,3 +164,72 @@ Snimljen je `0cac2f5`, koji ima isti izvršni kod kao `27a977a` nakon spajanja d
 | `FLIPSimulator::extrapolateFaces` | 0.08 | 3.08% |
 
 Najviše uzoraka sada odlazi na advekciju čestica. Isti profil toj funkciji pripisuje i interpolaciju koju je kompajler ugradio u njen kod. Udio iz tabele predstavlja direktno pripisane uzorke.
+
+## Dan 4 — ponovno profiliranje zajedničke sekvencijalne verzije
+
+Osoba B je 5.12.2026. izgradila i profilirala tagove `v0-naive` (`a1865ad`) i `v1-sequential` (`0f63305`). Profil za Dan 3 na `0cac2f5` odnosi se na sklop s V3 solverom. Ovaj profil je snimljen poslije prelaska na V2 solver.
+
+| Postavka | Vrijednost |
+|---|---|
+| Računar | R2, AMD Ryzen 5 3500U, Windows 10 Pro, na punjaču, Balanced |
+| Build | GNU g++ 16.2.0, CMake 4.5.0, Ninja, RelWithDebInfo (`-O2 -g -DNDEBUG -fno-omit-frame-pointer`) |
+| Opcije | `USE_OPENMP=OFF`, `USE_NATIVE=OFF`, `USE_GPROF=OFF` |
+| Referentni slučaj | 128×128, 200 koraka, 13 137 čestica, seed 42, jedna nit simulacije |
+| Profiler | AMD uProf 5.3.521, Hotspots, `CPU_TIME` svakih 10 ms |
+| Ponovljena snimanja | Tri snimanja po tagu, `--reference --repeats 10`, naizmjeničan redoslijed verzija |
+| Benchmark bez profilera | Tri serije po tagu, `--reference --repeats 5`, isti redoslijed |
+| Testovi | 11/11 na oba builda |
+
+### Vrijeme izvršavanja bez profilera
+
+U glavnu tabelu upisana je srednja od tri medijanske serije po verziji. Redovi R2 u zajedničkom [referentnom CSV-u](../../benchmarks/reference.csv) imaju sufiks `-R2-dan4`. Sva pojedinačna mjerenja, uključujući mjerenja obavljena uz profiler, su u [CSV-u snimanja](profili/dan-4-v1/snimanja.csv).
+
+| Verzija | Medijan (ms/korak) | Raspon tri medijana (ms/korak) | Ubrzanje na R2 | Kontrolni brojevi |
+|---|---:|---:|---:|---|
+| `v0-naive` | 8.666 | 8.642–8.772 | 1.00x | Referenca |
+| `v1-sequential` | 2.707 | 2.668–2.743 | 3.20x | Identični v0 |
+
+Kontrolni brojevi svih serija i profila su `prosj_x=1.821539885`, `prosj_y=0.077361223` i `kineticka_energija=507.133683767`. Odnos vremena računa se iz dva mjerenja na R2.
+
+### Pet najskupljih funkcija prije i poslije optimizacije
+
+CPU sekunde obuhvataju deset pokretanja u jednom snimanju. Rang je prema medijanu CPU sekundi iz tri snimanja. Udio je medijan procenta CPU vremena procesa, izračunat za svako snimanje zasebno. Uzorci su pripisani kodu koji je bio na CPU-u. Pozivi koje kompajler ugradi u drugu funkciju broje se pod funkcijom koja ih sadrži.
+
+| Verzija | Ukupno CPU sekundi, medijan | Raspon |
+|---|---:|---:|
+| `v0-naive` | 14.39 | 14.04–14.79 |
+| `v1-sequential` | 5.32 | 4.86–5.42 |
+
+#### v0-naive
+
+| # | Funkcija | CPU s | Udio |
+|---:|---|---:|---:|
+| 1 | `PressureSolver::solve` | 6.74 | 46.65% |
+| 2 | `FLIPSimulator::interpolateU` | 2.09 | 14.52% |
+| 3 | `FLIPSimulator::interpolateV` | 2.06 | 14.53% |
+| 4 | `FLIPSimulator::particleToGrid` | 1.03 | 6.96% |
+| 5 | `FLIPSimulator::extrapolateVelocities` | 0.74 | 5.14% |
+
+#### v1-sequential
+
+| # | Funkcija | CPU s | Udio |
+|---:|---|---:|---:|
+| 1 | `FLIPSimulator::updateParticlePositions` | 2.52 | 47.23% |
+| 2 | `FLIPSimulator::particleToGrid` | 0.73 | 13.47% |
+| 3 | `FLIPSimulator::gridToParticle` | 0.51 | 10.29% |
+| 4 | `PressureSolver::solve` | 0.51 | 10.49% |
+| 5 | `PressureSolver::computeDivergence` | 0.19 | 3.57% |
+
+### Nalaz za osobu C
+
+Na početnoj verziji je `PressureSolver::solve` na vrhu liste s 46.65% CPU uzoraka. To potvrđuje poredak iz Dana 2. Na `v1-sequential` procjena vremena direktno u toj funkciji pala je sa 6.74 na 0.51 CPU s po snimanju.
+
+Na `v1-sequential` prvo mjesto u sva tri snimanja zauzima `FLIPSimulator::updateParticlePositions`. Medijan udjela je **47.23%**, a raspon je **45.68–51.85%**. U njemu se računaju bilinearne interpolacije komponenti brzine za početnu i srednju poziciju u svakom RK2 podkoraku. U v0 se dio tog rada prikazuje pod zasebnim funkcijama interpolacije, pa se vlastita vremena `updateParticlePositions` iz dviju tabela ne mogu koristiti kao mjera ubrzanja cijele advekcije.
+
+Osobi C je polazna tačka `v1-sequential`. U advekciji prvo treba izdvojiti trošak računanja indeksa i težina i čitanja brzina, izabrati jednu izmjenu te ponoviti benchmark i provjeru kontrolnih brojeva. Izvorni [CSV prije](profili/dan-4-v1/hotspots-v0-naive.csv), [CSV poslije](profili/dan-4-v1/hotspots-v1-sequential.csv) i detaljni izvještaji šest sesija dostupni su u [folderu profila](profili/dan-4-v1/).
+
+### Dokazi i ponavljanje postupka
+
+uProf je snimao kopije izvršnih fajlova bez debug simbola jer izvoz detaljnog izvještaja na ovoj instalaciji ima problem s ugrađenim GNU simbolima. Za svih šest kopija potvrđeno je da je `.text` identičan izvornom buildu. Imena su dobijena iz adresa i simbola izvornog izvršnog fajla. Snimanja su rađena bez call stacka, pa udjeli predstavljaju direktno pripisane uzorke. Iz izvezenih CSV izvještaja uklonjene su lokalne putanje sesija.
+
+![Poređenje uProf rezultata za v0-naive i v1-sequential](profili/dan-4-v1/poredjenje-hotspots.png)

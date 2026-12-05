@@ -1,0 +1,16 @@
+Funkcija,CPU_s_medijan,CPU_s_min,CPU_s_max,Udio_pct_medijan,Udio_pct_min,Udio_pct_max,Snimanja_s_uzorcima
+PressureSolver::solve,6.74,6.55,6.85,46.65,46.32,46.84,3
+FLIPSimulator::interpolateU,2.09,2.02,2.27,14.52,14.39,15.35,3
+FLIPSimulator::interpolateV,2.06,2.04,2.28,14.53,14.32,15.42,3
+FLIPSimulator::particleToGrid,1.03,0.95,1.10,6.96,6.77,7.64,3
+FLIPSimulator::extrapolateVelocities,0.74,0.69,0.87,5.14,4.67,6.20,3
+FLIPSimulator::updateParticlePositions,0.67,0.57,0.74,4.53,3.96,5.27,3
+FLIPSimulator::gridToParticle,0.21,0.14,0.31,1.42,1.00,2.15,3
+PressureSolver::computeDivergence,0.14,0.12,0.20,1.00,0.83,1.35,3
+FLIPSimulator::updateCellTypes,0.10,0.10,0.17,0.71,0.69,1.15,3
+PressureSolver::applyPressureGradient,0.09,0.08,0.10,0.61,0.57,0.69,3
+FLIPSimulator::applyBoundaryConditions,0.08,0.06,0.13,0.57,0.41,0.90,3
+PressureSolver::computeMaxDivergence,0.07,0.07,0.09,0.49,0.47,0.64,3
+FLIPSimulator::handleCollisions,0.05,0.04,0.10,0.36,0.27,0.69,3
+FLIPSimulator::applyGravity,0.02,0.01,0.02,0.14,0.07,0.14,3
+FLIPSimulator::initializeParticles,0.00,0.00,0.01,0.00,0.00,0.07,1
