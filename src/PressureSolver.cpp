@@ -90,6 +90,7 @@ void PressureSolver::solve(Grid& grid, float dt) const {
     float scale = dx * dx * density / dt;
 
     std::fill(grid.pressureOld.begin(), grid.pressureOld.end(), 0.0f);
+    std::fill(grid.pressureNew.begin(), grid.pressureNew.end(), 0.0f);
 
     lastIterations = maxIterations;
     lastResidual = 0.0f;
@@ -97,12 +98,9 @@ void PressureSolver::solve(Grid& grid, float dt) const {
     initialResidual = 0.0f;
     residualRatio = 0.0f;
 
-    for (int c = 0; c < 2; ++c) {
-        colorIdx[c].clear();
-        colorRhs[c].clear();
-        colorN[c].clear();
-    }
-    float maxRhsAll = 0.0f;
+    fluidIdx.clear();
+    rhs.clear();
+    nNb.clear();
     for (int j = 1; j < NY - 1; ++j) {
         for (int i = 1; i < NX - 1; ++i) {
             int idx = grid.cellIndex(i, j);
@@ -114,46 +112,51 @@ void PressureSolver::solve(Grid& grid, float dt) const {
             if (grid.cellType[idx + NX] != CellType::SOLID) ++n;
             if (n == 0) continue;
             float r = scale * grid.divergence[idx];
-            int c = (i + j) & 1;
-            colorIdx[c].push_back(idx);
-            colorRhs[c].push_back(r);
-            colorN[c].push_back(static_cast<float>(n));
-            maxRhsAll = std::max(maxRhsAll, std::fabs(r));
+            fluidIdx.push_back(idx);
+            rhs.push_back(r);
+            nNb.push_back(static_cast<float>(n));
+            initialResidual = std::max(initialResidual, std::fabs(r));
         }
     }
-    initialResidual = maxRhsAll;
 
-    float* p = grid.pressureOld.data();
+    float* pOld = grid.pressureOld.data();
+    float* pNew = grid.pressureNew.data();
+    const int count = static_cast<int>(fluidIdx.size());
 
     for (int iter = 0; iter < maxIterations; ++iter) {
-        for (int c = 0; c < 2; ++c) {
-            const int cnt = static_cast<int>(colorIdx[c].size());
-            for (int k = 0; k < cnt; ++k) {
-                int idx = colorIdx[c][k];
-                float sumP = p[idx - 1] + p[idx + 1] + p[idx - NX] + p[idx + NX];
-                p[idx] = (sumP - colorRhs[c][k]) / colorN[c][k];
-            }
+        for (int k = 0; k < count; ++k) {
+            int idx = fluidIdx[k];
+            float sumP = pOld[idx - 1] + pOld[idx + 1] + pOld[idx - NX] + pOld[idx + NX];
+            pNew[idx] = (sumP - rhs[k]) / nNb[k];
         }
 
-        lastIterations = iter + 1;
         bool doCheck = ((iter + 1) % checkEvery == 0) || (iter + 1 == maxIterations);
+        bool converged = false;
+
         if (doCheck) {
-            float maxRes = 0.0f;
-            for (int c = 0; c < 2; ++c) {
-                const int cnt = static_cast<int>(colorIdx[c].size());
-                for (int k = 0; k < cnt; ++k) {
-                    int idx = colorIdx[c][k];
-                    float nb = p[idx - 1] + p[idx + 1] + p[idx - NX] + p[idx + NX];
-                    maxRes = std::max(maxRes, std::fabs(nb - colorN[c][k] * p[idx] - colorRhs[c][k]));
-                }
+            float maxDelta = 0.0f, maxP = 0.0f, maxRes = 0.0f, maxRhs = 0.0f;
+            for (int k = 0; k < count; ++k) {
+                int idx = fluidIdx[k];
+                float p = pNew[idx];
+                float nb = pNew[idx - 1] + pNew[idx + 1] + pNew[idx - NX] + pNew[idx + NX];
+                maxDelta = std::max(maxDelta, std::fabs(p - pOld[idx]));
+                maxP = std::max(maxP, std::fabs(p));
+                maxRes = std::max(maxRes, std::fabs(nb - nNb[k] * p - rhs[k]));
+                maxRhs = std::max(maxRhs, std::fabs(rhs[k]));
             }
+            lastPressureDelta = maxDelta;
             lastResidual = maxRes;
             residualRatio = initialResidual > 0.0f ? lastResidual / initialResidual : 0.0f;
-            if (maxRes <= tolerance * std::max(1.0f, maxRhsAll)) break;
+            converged = maxDelta <= tolerance * std::max(1.0f, maxP) &&
+                        maxRes <= tolerance * std::max(1.0f, maxRhs);
         }
+
+        std::swap(pOld, pNew);
+        lastIterations = iter + 1;
+        if (converged) break;
     }
 
-    std::copy(grid.pressureOld.begin(), grid.pressureOld.end(), grid.pressure.begin());
+    std::copy(pOld, pOld + grid.pressure.size(), grid.pressure.begin());
     applyPressureGradient(grid, dt);
 }
 
