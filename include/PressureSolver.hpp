@@ -17,6 +17,7 @@
  */
 
 #include "Grid.hpp"
+#include <vector>
 
 /**
  * @class PressureSolver
@@ -32,6 +33,9 @@ public:
     mutable float lastPressureDelta;
     mutable float initialResidual;
     mutable float residualRatio;
+    mutable std::vector<int> colorIdx[2];
+    mutable std::vector<float> colorRhs[2];
+    mutable std::vector<float> colorN[2];
 
     PressureSolver();
     PressureSolver(int maxIter, float rho, float convergenceTolerance = 1.0e-4f);
