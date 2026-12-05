@@ -1,6 +1,0 @@
-# ninja log v7
-65	760	8181809997388918	CMakeFiles/fluid_viewer.dir/src/Grid.cpp.obj	6ffbde324660c69f
-85	1419	8181809997590534	CMakeFiles/fluid_viewer.dir/src/PressureSolver.cpp.obj	4630f83467e2d316
-75	2471	8181809997484089	CMakeFiles/fluid_viewer.dir/src/FLIPSimulator.cpp.obj	c0221a91336efbcc
-52	3457	8181809997263575	CMakeFiles/fluid_viewer.dir/src/SFMLViewer.cpp.obj	9559341c71c58275
-3460	3734	8181810031334110	fluid_viewer.exe	8ac386ee068496c4
