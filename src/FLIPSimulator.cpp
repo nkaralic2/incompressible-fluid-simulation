@@ -157,6 +157,12 @@ FLIPSimulator::FLIPSimulator(const SimConfig& cfg)
     , grid(config.gridNX, config.gridNY, config.cellSize())
     , pressureSolver(config.pressureIterations, config.density, config.pressureTolerance)
 {
+    const auto faceCount = std::max(grid.u.size(), grid.v.size());
+    extrapolationValid.reserve(faceCount);
+    extrapolationQueued.reserve(faceCount);
+    extrapolationFront.reserve(faceCount);
+    extrapolationCandidates.reserve(faceCount);
+    extrapolationValues.reserve(faceCount);
 }
 
 void FLIPSimulator::initialize() {
@@ -353,7 +359,7 @@ void FLIPSimulator::particleToGrid() {
 // ============================================================================
 
 void FLIPSimulator::updateCellTypes() {
-    const float invDx = grid.invDx; 
+    const float invDx = grid.invDx;
     int NX = grid.NX;
     int NY = grid.NY;
 
@@ -386,18 +392,19 @@ void FLIPSimulator::updateCellTypes() {
 
 // Ekstrapolacija jednog polja lica dimenzija W x H (indeks = j*W + i).
 // Umjesto 3 prolaza kroz CIJELU mrezu radi se samo na "granici": lica koja su
-// u prethodnom sloju postala validna. Rezultat je identican v0: lice dobiva
-// prosjek validnih susjeda (lijevo, desno, dolje, gore) kakvi su bili na
-// POCETKU sloja.
-static void extrapolateFaces(std::vector<float>& f, const std::vector<float>& weight,
-                             int W, int H, int layers) {
+// u prethodnom sloju postala validna. Lice dobiva prosjek validnih
+// susjeda (lijevo, desno, dolje, gore) s pocetka sloja.
+void FLIPSimulator::extrapolateFaces(std::vector<float>& f, const std::vector<float>& weight,
+                                    int W, int H, int layers) {
     const std::size_t n = f.size();
-    std::vector<std::uint8_t> valid(n), queued(n, 0);
-    std::vector<int> front, cand;
-    std::vector<float> vals;
-    front.reserve(n);
-    cand.reserve(n);
-    vals.reserve(n);
+    auto& valid = extrapolationValid;
+    auto& queued = extrapolationQueued;
+    auto& front = extrapolationFront;
+    auto& cand = extrapolationCandidates;
+    auto& vals = extrapolationValues;
+    valid.resize(n);
+    queued.assign(n, 0);
+    front.clear();
 
     for (std::size_t k = 0; k < n; ++k) {
         valid[k] = weight[k] > 0.0f;

@@ -22,6 +22,7 @@
 #include "Grid.hpp"
 #include "PressureSolver.hpp"
 
+#include <cstdint>
 #include <vector>
 #include <string>
 
@@ -144,6 +145,16 @@ public:
     void writeParticleData(int stepNumber) const;
 
 private:
+    // Reuse the same scratch buffers for u- and v-face extrapolation.
+    std::vector<std::uint8_t> extrapolationValid;
+    std::vector<std::uint8_t> extrapolationQueued;
+    std::vector<int> extrapolationFront;
+    std::vector<int> extrapolationCandidates;
+    std::vector<float> extrapolationValues;
+
+    void extrapolateFaces(std::vector<float>& field, const std::vector<float>& weights,
+                          int width, int height, int layers);
+
     /// Initialize the grid structure.
     void initializeGrid();
 

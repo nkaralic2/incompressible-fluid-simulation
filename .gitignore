@@ -7,13 +7,9 @@
 
 # Build files
 build/
-build-viewer-msvc/
+build-*/
 out/
 cmake-build-*/
-
-# Simulation output
-output/
-output_final_check/
 
 # Compiled files
 *.obj
@@ -30,8 +26,18 @@ CMakeCache.txt
 cmake_install.cmake
 Makefile
 
-compiler_log.txt
+# Ninja generated files
+.ninja_deps
+.ninja_log
+build.ninja
 
 # IDE files
 .idea/
 .vscode/
+
+# Logs
+compiler_log.txt
+
+# Simulation output
+output/
+output_final_check/
