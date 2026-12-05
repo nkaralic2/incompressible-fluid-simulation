@@ -114,3 +114,51 @@ CSV kadrovi poređeni su po sadržaju fajlova s pozicijama i brzinama čestica. 
 ![Poređenje čestica za v0, B, C i A3](dan-3-d-kadrovi.png)
 
 Za sekvencijalnu verziju zadržan je postojeći raspored čestica (`AoS`). Analiza memorije iz Dana 2 procjenjuje malu korist od odvojenih nizova u petljama koje istovremeno koriste poziciju i brzinu, pa predlaže da se SoA razmotri uz SIMD. Rezultati iz tabele odnose se na navedene commitove. Nakon izmjene solvera ili transfera provjera se ponavlja za novi commit.
+
+## Dan 3 — profiliranje B i D
+
+Mjerenje je urađeno na AMD Ryzen 5 3500U (Windows 10, GNU g++ 16.2.0, RelWithDebInfo, OpenMP isključen). Za svaki profil pokrenut je isti referentni slučaj iz prethodnih evaluacija (`--reference --repeats 5`, mreža 128×128, 200 koraka, seed 42, 13 137 čestica i jedna nit simulacije). AMD uProf 5.3.521 Hotspots uzorkovao je `CPU_TIME` svakih 10 ms. Adrese su povezane sa simbolima izvornog builda prema postupku iz [uputstva za profiliranje](01-Profiliranje-i-specifikacije.md). Segment `.text` snimljene kopije identičan je izvornom buildu.
+
+### B — grid baferi
+
+Polazni profil je snimljen na `afac7a1`, prvobitnom commitu osobe D. On sadrži tabelu i sliku validacije te ima isti izvršni kod kao baza osobe B (`5699efe`) i `v0-naive`. Profil poslije izmjene snimljen je na `e4891ac`. Tabela prikazuje medijan i raspon tri snimanja po verziji, na istom računaru.
+
+| Mjerenje | Prije (D, kod v0) | Poslije (B) |
+|---|---:|---:|
+| Udio CPU uzoraka pripisan ekstrapolaciji (%) | 4.8 (3.9–5.3) | 5.1 (4.9–5.5) |
+| Ekstrapolacija, procjena CPU ms/korak | 0.38 (0.30–0.40) | 0.37 (0.37–0.40) |
+| Cijela simulacija pod profilerom (ms/korak) | 9.130 (8.336–9.563) | 8.417 (8.166–8.484) |
+
+Medijan od 4.8% za polaznu verziju poklapa se s profilom v0 na R1 i uklapa se u raspon 4–6% iz analize memorije Dana 2. Analiza transfera iz Dana 2 izdvojila je provjere susjednih lica kao najveći dio troška ekstrapolacije. Mjerenje alokacija potvrđuje pad sa 8 na 0 po pozivu. Rasponi uProf procjena se preklapaju, pa je mjerljiva korist ove izmjene smanjen broj alokacija, uz identične kontrolne brojeve i kadrove. Vremena pod profilerom zabilježena su uz snimanja. Službena mjerenja su u [referentnom CSV-u](../../benchmarks/reference.csv).
+
+Izvorni uProf izvještaji, tabele funkcija i referentni redovi su u [folderu profila](profili/uprof-b-d/). Iz putanja sesija u izvezenim izvještajima uklonjeni su lokalni dijelovi putanja.
+
+### D — ponovna validacija solvera, transfera i spojene verzije
+
+Provjereni su objavljeni commitovi solvera `V1`, `V2` i `V3`, samostalna treća verzija transfera i spojeni kod. Za svaki build pokrenut je `--test`, `--reference --repeats 2` i poređenje 11 CSV kadrova s v0 u koracima od 20. Za sve redove kontrolni brojevi poklapaju se s pripadajućim redom [ranijih mjerenja solvera i transfera](../../benchmarks/reference.csv). Rezultati su u [CSV-u validacije](profili/uprof-b-d/validacija.csv).
+
+| Verzija | Commit | Testovi | Kontrolni brojevi prema v0 | Identični CSV kadrovi |
+|---|---|---:|---|---:|
+| D — kod v0 | `afac7a1` | 11/11 | Referenca | 11/11 |
+| B — grid baferi | `e4891ac` | 11/11 | Identični | 11/11 |
+| A — V1 (rjeđa provjera konvergencije) | `f1d4f8f` | 11/11 | Identični | 11/11 |
+| A — V2 (lista ćelija s fluidom) | `587b8bf` | 11/11 | Identični | 11/11 |
+| A — V3 (red-black Gauss–Seidel) | `c7d325f` | 11/11 | Različiti | 0/11 |
+| C — v3 transfera | `b6f4bfb` | 11/11 | Identični | 11/11 |
+| Spojeni main (A+B+C) | `0cac2f5` | 11/11 | Različiti | 0/11 |
+
+Spojeni kod daje iste kontrolne brojeve kao V3 solvera (`prosj_x=1.734817945`, `prosj_y=0.119953536`, `kineticka_energija=1409.854457863`). Rezultat potvrđuje nalaz prethodne validacije o promjeni numeričkog izlaza s red-black Gauss–Seidelom. Prolaz postojećih testova potvrđuje osnovna svojstva simulacije. Ubrzanje alternativnog solvera pri istoj tačnosti zahtijeva zasebno poređenje.
+
+### Spojeni main — pet najskupljih funkcija
+
+Snimljen je `0cac2f5`, koji ima isti izvršni kod kao `27a977a` nakon spajanja dokumentacije osobe D. U jednom [Hotspots snimanju](profili/uprof-b-d/main-1/report.csv) s pet ponavljanja ukupno uzorkovano CPU vrijeme procesa je 2.60 s, a medijan trajanja po koraku pod profilerom je 2.973 ms.
+
+| Funkcija | CPU_TIME (s) | Udio |
+|---|---:|---:|
+| `FLIPSimulator::updateParticlePositions` | 1.24 | 47.69% |
+| `FLIPSimulator::gridToParticle` | 0.36 | 13.85% |
+| `FLIPSimulator::particleToGrid` | 0.34 | 13.08% |
+| `PressureSolver::solve` | 0.30 | 11.54% |
+| `FLIPSimulator::extrapolateFaces` | 0.08 | 3.08% |
+
+Najviše uzoraka sada odlazi na advekciju čestica. Isti profil toj funkciji pripisuje i interpolaciju koju je kompajler ugradio u njen kod. Udio iz tabele predstavlja direktno pripisane uzorke.

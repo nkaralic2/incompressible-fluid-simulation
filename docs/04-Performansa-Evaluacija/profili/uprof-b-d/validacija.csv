@@ -1,0 +1,8 @@
+verzija,commit,testovi,prosj_x,prosj_y,kineticka_energija,identicni_kadrovi,ukupno_kadrova,prethodni_referentni_red
+D-v0,afac7a1,11/11,1.821539885,0.077361223,507.133683767,11,11,v0-naive
+B-baferi,e4891ac,11/11,1.821539885,0.077361223,507.133683767,11,11,v0-naive
+A-V1,f1d4f8f,11/11,1.821539885,0.077361223,507.133683767,11,11,v1-jacobi-periodic
+A-V2,587b8bf,11/11,1.821539885,0.077361223,507.133683767,11,11,v2-active-fluid
+A-V3,c7d325f,11/11,1.734817945,0.119953536,1409.854457863,0,11,v3-red-black-gauss-seidel
+C-v3,b6f4bfb,11/11,1.821539885,0.077361223,507.133683767,11,11,v3-flipsimulator-optimization
+main-ABC,0cac2f5,11/11,1.734817945,0.119953536,1409.854457863,0,11,v3-red-black-gauss-seidel
