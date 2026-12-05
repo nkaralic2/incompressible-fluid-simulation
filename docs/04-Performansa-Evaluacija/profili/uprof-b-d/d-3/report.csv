@@ -1,0 +1,1290 @@
+
+"AMD uProf (Version:5.3.521.0)"
+PERFORMANCE ANALYSIS REPORT
+
+EXECUTION
+Target Path:,"<sesija>\fluid_sim.exe"
+Command Line Arguments:,"--reference --version D-afac7a1 --repeats 5 "
+Working Directory:,"<sesija>"
+Environment Variables:
+CPU Details:,"Family(0x17), Model(0x18), Number of Cores(8)"
+Operating System:,"Win1022H2-64"
+Collect Command:,"AMDuProfCLI.exe collect --config hotspots -o <sesija>\capture <sesija>\fluid_sim.exe --reference --version D-afac7a1 --repeats 5"
+Report Command:,"AMDuProfCLI.exe report -i <sesija>\capture --detail --cutoff 1000 --report-output <sesija>\uprof-report.csv"
+
+PROFILE DETAILS
+Profile Session Type:,"Hotspots"
+Profile Scope:,"Single Application"
+CPU Mask:,"0-7"
+CPU Affinity Mask:,"0-7"
+Profile Start Time:,"Sat Dec  5 17:43:03 2026"
+Profile End Time:,"Sat Dec  5 17:43:11 2026"
+Profile Duration:,"8.750 seconds"
+Data Folder:,"<sesija>\capture"
+Virtual Machine:,"Yes"
+Hypervisor Vendor:,"Microsoft Hyper-V"
+Call Stack Sampling:,"False"
+Selected View:,"Time based hotspots"
+
+MONITORED EVENTS
+TBP Events:,Name,Interval,Description
+,"CPU_TIME","10.000 milliseconds","CPU Time is the time in which the CPU core is executing the code."
+
+
+APPLICATION PERFORMANCE SNAPSHOT
+Thread Count,"5"
+
+
+"1000 HOTTEST FUNCTIONS (Sort Event - CPU_TIME)"
+FUNCTION,"CPU_TIME" (seconds),Module
+"fluid_sim.exe!0x14000c45b",0.5600,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c623",0.5100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c60c",0.3800,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c440",0.3400,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c4fc",0.3200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c6e4",0.2000,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c4e2",0.1400,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140008c37",0.1000,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009680",0.0800,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400097ce",0.0800,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009617",0.0700,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140008f53",0.0700,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009867",0.0700,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400095db",0.0700,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140008cbb",0.0600,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400095cf",0.0600,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000966f",0.0600,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009844",0.0600,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400097b8",0.0500,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c53a",0.0500,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009595",0.0500,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c733",0.0500,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009876",0.0500,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400096b6",0.0500,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009674",0.0500,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000981e",0.0400,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009601",0.0400,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c6c2",0.0400,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000bf4b",0.0400,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400095ae",0.0400,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000ca43",0.0400,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400096af",0.0400,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009c85",0.0400,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009840",0.0400,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c500",0.0400,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009b42",0.0400,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009833",0.0400,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c483",0.0400,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c0cc",0.0400,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009779",0.0400,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009b79",0.0400,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c4c9",0.0300,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c4f6",0.0300,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400095b6",0.0300,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400096a7",0.0300,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c444",0.0300,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140008e2d",0.0300,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400096f6",0.0300,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009b58",0.0300,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009796",0.0300,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c6d7",0.0300,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000958d",0.0300,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400099af",0.0300,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c493",0.0300,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000986f",0.0300,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c4e6",0.0300,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140008f4b",0.0300,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400083f9",0.0300,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000965c",0.0300,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400097ad",0.0300,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009c25",0.0300,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c552",0.0300,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000954a",0.0300,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400095ef",0.0300,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140008164",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000840d",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140008283",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400099bf",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000967c",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400097dc",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c743",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c6cf",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140008517",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400082fc",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c515",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000941e",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400095e9",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009694",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140008604",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009632",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009662",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000959c",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400099cf",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c456",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000972b",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c67f",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c574",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c654",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009b74",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c4d3",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009c97",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c604",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400081e3",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400091f4",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c725",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c69f",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c448",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140008b81",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009bec",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400093a8",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009b36",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009771",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000962e",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000822e",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009655",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009dd7",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009812",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140008220",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009b87",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c536",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140008cb3",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c67c",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400082b3",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c453",0.0200,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009635",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009b1f",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140008323",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009cb8",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400093b2",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400085f5",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009dbd",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400081c2",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000842f",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c45d",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400099b3",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009758",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c1e3",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140008212",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140008154",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009df6",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400084d7",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c614",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009808",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000819e",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c6c9",0.0100,"<sesija>\fluid_sim.exe"
+"ntoskrnl.exe!0x14040d624",0.0100,"c:\windows\system32\ntoskrnl.exe"
+"fluid_sim.exe!0x140009b0f",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400083e1",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400095c6",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400083f0",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c6d3",0.0100,"<sesija>\fluid_sim.exe"
+"ntdll.dll!0x18001e316",0.0100,"c:\windows\system32\ntdll.dll"
+"fluid_sim.exe!0x14000c418",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c524",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009650",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140008a8c",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400087d1",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c676",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140008162",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400083dc",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000bf7b",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009b68",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009b6c",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400085e3",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009598",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009621",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009bdd",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009e11",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400096d0",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009c7e",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400097e0",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140008a43",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000980e",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400096d7",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000957e",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c616",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400095e5",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c490",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000963a",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400097a0",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009646",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c695",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009c59",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000830f",0.0100,"<sesija>\fluid_sim.exe"
+"ucrtbase.dll!0x1800488a7",0.0100,"c:\windows\system32\ucrtbase.dll"
+"fluid_sim.exe!0x14000c0bd",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009678",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400082f8",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140008170",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009c42",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400082ee",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c4dd",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c5e5",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c1a2",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140008393",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009685",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140008f18",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009945",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400083cb",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400083cf",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009741",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009c1c",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009433",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140008229",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c981",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c620",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140008291",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000942e",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009425",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009baf",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140008da1",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400095f6",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009664",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400082a6",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c943",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140008183",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c6a3",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400083f4",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140008414",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140008409",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c628",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009698",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009719",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000833b",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009804",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400091e5",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c4da",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009da4",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009c6d",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000977c",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009826",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009863",0.0100,"<sesija>\fluid_sim.exe"
+"ucrtbase.dll!0x180048d61",0.0100,"c:\windows\system32\ucrtbase.dll"
+"fluid_sim.exe!0x1400082f0",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000836d",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009bb5",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c729",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009769",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c51e",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c464",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000c52c",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009872",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400095c3",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x14000ca6b",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140008265",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400097f4",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140008289",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009750",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400097b4",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140008258",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x140009388",0.0100,"<sesija>\fluid_sim.exe"
+"fluid_sim.exe!0x1400095b2",0.0100,"<sesija>\fluid_sim.exe"
+
+"1000 HOTTEST PROCESSES (Sort Event - CPU_TIME)"
+PROCESS,"CPU_TIME" (seconds)
+"<sesija>\fluid_sim.exe (PID:20172)",7.1900
+
+"1000 HOTTEST MODULES (Sort Event - CPU_TIME)"
+MODULE,"CPU_TIME" (seconds)
+"<sesija>\fluid_sim.exe",7.1500
+"c:\windows\system32\ucrtbase.dll",0.0200
+"c:\windows\system32\ntdll.dll",0.0100
+"c:\windows\system32\ntoskrnl.exe",0.0100
+
+"1000 HOTTEST THREADS (Sort Event - CPU_TIME)"
+THREAD,"CPU_TIME" (seconds),THREAD ID
+"Thread-10444 (PID:20172)",7.1900,"10444"
+
+"ALL PROCESSES (Sort Event - CPU_TIME)"
+PROCESS,"CPU_TIME" (seconds)
+"<sesija>\fluid_sim.exe (PID:20172)",7.1900
+
+
+PROFILE REPORT FOR PROCESS - <sesija>\fluid_sim.exe (PID:20172)
+PROCESS,"CPU_TIME" (seconds)
+"<sesija>\fluid_sim.exe (PID:20172)",7.1900
+
+THREAD SUMMARY
+THREAD,"CPU_TIME" (seconds),THREAD ID
+"Thread-10444 (PID:20172)",7.1900,"10444"
+
+
+MODULE SUMMARY
+MODULE,"CPU_TIME" (seconds)
+<sesija>\fluid_sim.exe,7.1500
+c:\windows\system32\ucrtbase.dll,0.0200
+c:\windows\system32\ntdll.dll,0.0100
+c:\windows\system32\ntoskrnl.exe,0.0100
+
+
+FUNCTION SUMMARY
+FUNCTION,"CPU_TIME" (seconds),MODULE
+"fluid_sim.exe!0x14000c45b",0.5600,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c623",0.5100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c60c",0.3800,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c440",0.3400,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c4fc",0.3200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c6e4",0.2000,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c4e2",0.1400,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140008c37",0.1000,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009680",0.0800,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400097ce",0.0800,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009867",0.0700,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009617",0.0700,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140008f53",0.0700,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400095db",0.0700,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400095cf",0.0600,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009844",0.0600,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000966f",0.0600,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140008cbb",0.0600,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400096b6",0.0500,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009674",0.0500,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009595",0.0500,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c733",0.0500,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009876",0.0500,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c53a",0.0500,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400097b8",0.0500,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000ca43",0.0400,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000bf4b",0.0400,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009b79",0.0400,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009840",0.0400,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c6c2",0.0400,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c0cc",0.0400,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009779",0.0400,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c483",0.0400,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c500",0.0400,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400096af",0.0400,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009b42",0.0400,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009833",0.0400,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009c85",0.0400,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000981e",0.0400,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009601",0.0400,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400095ae",0.0400,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400083f9",0.0300,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400096f6",0.0300,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009c25",0.0300,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400099af",0.0300,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c4f6",0.0300,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400095b6",0.0300,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009796",0.0300,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009b58",0.0300,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400096a7",0.0300,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c444",0.0300,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140008e2d",0.0300,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400095ef",0.0300,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c552",0.0300,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000965c",0.0300,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140008f4b",0.0300,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c4e6",0.0300,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c4c9",0.0300,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000986f",0.0300,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000958d",0.0300,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c493",0.0300,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c6d7",0.0300,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400097ad",0.0300,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000954a",0.0300,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c743",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009dd7",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140008220",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009b87",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c453",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000840d",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400099cf",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c515",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c574",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c4d3",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400097dc",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c448",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140008283",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400099bf",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400082b3",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400081e3",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000967c",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400091f4",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c69f",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009bec",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400093a8",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009b36",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009771",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140008164",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000962e",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000822e",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140008517",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400082fc",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000941e",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400095e9",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c67f",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009694",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140008604",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009662",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000959c",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c456",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000972b",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140008cb3",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c67c",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009655",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009812",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009c97",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c604",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009b74",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c536",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c725",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009632",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140008b81",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c654",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c6cf",0.0200,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c1a2",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140008162",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c620",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c4dd",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400082ee",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009598",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000963a",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009da4",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400083dc",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000bf7b",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c490",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c981",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009433",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400083f0",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140008a43",0.0100,<sesija>\fluid_sim.exe
+"ntdll.dll!0x18001e316",0.0100,c:\windows\system32\ntdll.dll
+"fluid_sim.exe!0x1400095f6",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140008291",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009635",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009c42",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009b6c",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009c7e",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140008229",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400095c6",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400095b2",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c4da",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400097f4",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c6d3",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400095c3",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400082f0",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c418",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400091e5",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400083f4",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009425",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009741",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009621",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c464",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009758",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009b0f",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c6c9",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c52c",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400099b3",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c943",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c45d",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009e11",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400093b2",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400084d7",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009df6",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000ca6b",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009cb8",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009b1f",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140008212",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140008154",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009dbd",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400085f5",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140008409",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400081c2",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009678",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000842f",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009664",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c614",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009388",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400097e0",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009750",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000819e",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000977c",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400097b4",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140008da1",0.0100,<sesija>\fluid_sim.exe
+"ntoskrnl.exe!0x14040d624",0.0100,c:\windows\system32\ntoskrnl.exe
+"fluid_sim.exe!0x140008289",0.0100,<sesija>\fluid_sim.exe
+"ucrtbase.dll!0x180048d61",0.0100,c:\windows\system32\ucrtbase.dll
+"fluid_sim.exe!0x14000942e",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400083e1",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009863",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140008265",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400082a6",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009bb5",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c51e",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c729",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000836d",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009872",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009826",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009c6d",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000957e",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140008258",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009719",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c628",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140008414",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c6a3",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140008183",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400085e3",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009b68",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c676",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c524",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c0bd",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140008f18",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400096d7",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009769",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400083cb",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000980e",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009650",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c616",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009804",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000833b",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009baf",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009bdd",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009c1c",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400096d0",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009808",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009698",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400083cf",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400097a0",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140008a8c",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c695",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009945",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400095e5",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400087d1",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000c1e3",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009685",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009646",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140008393",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140009c59",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x14000830f",0.0100,<sesija>\fluid_sim.exe
+"ucrtbase.dll!0x1800488a7",0.0100,c:\windows\system32\ucrtbase.dll
+"fluid_sim.exe!0x14000c5e5",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140008323",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x1400082f8",0.0100,<sesija>\fluid_sim.exe
+"fluid_sim.exe!0x140008170",0.0100,<sesija>\fluid_sim.exe
+
+Function Detail Data
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c45b" (DEBUG INFO NOT FOUND),0.5600
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c623" (DEBUG INFO NOT FOUND),0.5100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c60c" (DEBUG INFO NOT FOUND),0.3800
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c440" (DEBUG INFO NOT FOUND),0.3400
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c4fc" (DEBUG INFO NOT FOUND),0.3200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c6e4" (DEBUG INFO NOT FOUND),0.2000
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c4e2" (DEBUG INFO NOT FOUND),0.1400
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140008c37" (DEBUG INFO NOT FOUND),0.1000
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009680" (DEBUG INFO NOT FOUND),0.0800
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400097ce" (DEBUG INFO NOT FOUND),0.0800
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009867" (DEBUG INFO NOT FOUND),0.0700
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009617" (DEBUG INFO NOT FOUND),0.0700
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140008f53" (DEBUG INFO NOT FOUND),0.0700
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400095db" (DEBUG INFO NOT FOUND),0.0700
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400095cf" (DEBUG INFO NOT FOUND),0.0600
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009844" (DEBUG INFO NOT FOUND),0.0600
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000966f" (DEBUG INFO NOT FOUND),0.0600
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140008cbb" (DEBUG INFO NOT FOUND),0.0600
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400096b6" (DEBUG INFO NOT FOUND),0.0500
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009674" (DEBUG INFO NOT FOUND),0.0500
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009595" (DEBUG INFO NOT FOUND),0.0500
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c733" (DEBUG INFO NOT FOUND),0.0500
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009876" (DEBUG INFO NOT FOUND),0.0500
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c53a" (DEBUG INFO NOT FOUND),0.0500
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400097b8" (DEBUG INFO NOT FOUND),0.0500
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000ca43" (DEBUG INFO NOT FOUND),0.0400
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000bf4b" (DEBUG INFO NOT FOUND),0.0400
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009b79" (DEBUG INFO NOT FOUND),0.0400
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009840" (DEBUG INFO NOT FOUND),0.0400
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c6c2" (DEBUG INFO NOT FOUND),0.0400
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c0cc" (DEBUG INFO NOT FOUND),0.0400
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009779" (DEBUG INFO NOT FOUND),0.0400
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c483" (DEBUG INFO NOT FOUND),0.0400
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c500" (DEBUG INFO NOT FOUND),0.0400
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400096af" (DEBUG INFO NOT FOUND),0.0400
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009b42" (DEBUG INFO NOT FOUND),0.0400
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009833" (DEBUG INFO NOT FOUND),0.0400
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009c85" (DEBUG INFO NOT FOUND),0.0400
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000981e" (DEBUG INFO NOT FOUND),0.0400
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009601" (DEBUG INFO NOT FOUND),0.0400
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400095ae" (DEBUG INFO NOT FOUND),0.0400
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400083f9" (DEBUG INFO NOT FOUND),0.0300
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400096f6" (DEBUG INFO NOT FOUND),0.0300
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009c25" (DEBUG INFO NOT FOUND),0.0300
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400099af" (DEBUG INFO NOT FOUND),0.0300
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c4f6" (DEBUG INFO NOT FOUND),0.0300
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400095b6" (DEBUG INFO NOT FOUND),0.0300
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009796" (DEBUG INFO NOT FOUND),0.0300
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009b58" (DEBUG INFO NOT FOUND),0.0300
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400096a7" (DEBUG INFO NOT FOUND),0.0300
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c444" (DEBUG INFO NOT FOUND),0.0300
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140008e2d" (DEBUG INFO NOT FOUND),0.0300
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400095ef" (DEBUG INFO NOT FOUND),0.0300
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c552" (DEBUG INFO NOT FOUND),0.0300
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000965c" (DEBUG INFO NOT FOUND),0.0300
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140008f4b" (DEBUG INFO NOT FOUND),0.0300
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c4e6" (DEBUG INFO NOT FOUND),0.0300
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c4c9" (DEBUG INFO NOT FOUND),0.0300
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000986f" (DEBUG INFO NOT FOUND),0.0300
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000958d" (DEBUG INFO NOT FOUND),0.0300
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c493" (DEBUG INFO NOT FOUND),0.0300
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c6d7" (DEBUG INFO NOT FOUND),0.0300
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400097ad" (DEBUG INFO NOT FOUND),0.0300
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000954a" (DEBUG INFO NOT FOUND),0.0300
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c743" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009dd7" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140008220" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009b87" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c453" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000840d" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400099cf" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c515" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c574" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c4d3" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400097dc" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c448" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140008283" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400099bf" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400082b3" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400081e3" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000967c" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400091f4" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c69f" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009bec" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400093a8" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009b36" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009771" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140008164" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000962e" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000822e" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140008517" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400082fc" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000941e" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400095e9" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c67f" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009694" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140008604" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009662" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000959c" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c456" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000972b" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140008cb3" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c67c" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009655" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009812" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009c97" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c604" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009b74" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c536" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c725" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009632" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140008b81" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c654" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c6cf" (DEBUG INFO NOT FOUND),0.0200
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c1a2" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140008162" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c620" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c4dd" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400082ee" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009598" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000963a" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009da4" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400083dc" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000bf7b" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c490" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c981" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009433" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400083f0" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140008a43" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"ntdll.dll!0x18001e316" (SYSTEM MODULE FUNCTION),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400095f6" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140008291" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009635" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009c42" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009b6c" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009c7e" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140008229" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400095c6" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400095b2" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c4da" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400097f4" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c6d3" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400095c3" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400082f0" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c418" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400091e5" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400083f4" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009425" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009741" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009621" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c464" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009758" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009b0f" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c6c9" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c52c" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400099b3" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c943" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c45d" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009e11" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400093b2" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400084d7" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009df6" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000ca6b" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009cb8" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009b1f" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140008212" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140008154" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009dbd" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400085f5" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140008409" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400081c2" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009678" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000842f" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009664" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c614" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009388" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400097e0" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009750" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000819e" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000977c" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400097b4" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140008da1" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"ntoskrnl.exe!0x14040d624" (SYSTEM MODULE FUNCTION),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140008289" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"ucrtbase.dll!0x180048d61" (SYSTEM MODULE FUNCTION),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000942e" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400083e1" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009863" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140008265" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400082a6" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009bb5" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c51e" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c729" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000836d" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009872" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009826" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009c6d" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000957e" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140008258" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009719" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c628" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140008414" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c6a3" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140008183" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400085e3" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009b68" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c676" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c524" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c0bd" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140008f18" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400096d7" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009769" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400083cb" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000980e" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009650" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c616" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009804" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000833b" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009baf" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009bdd" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009c1c" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400096d0" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009808" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009698" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400083cf" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400097a0" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140008a8c" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c695" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009945" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400095e5" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400087d1" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c1e3" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009685" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009646" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140008393" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140009c59" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000830f" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"ucrtbase.dll!0x1800488a7" (SYSTEM MODULE FUNCTION),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x14000c5e5" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140008323" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x1400082f8" (DEBUG INFO NOT FOUND),0.0100
+
+Function,"CPU_TIME" (seconds)
+"fluid_sim.exe!0x140008170" (DEBUG INFO NOT FOUND),0.0100
