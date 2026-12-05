@@ -45,52 +45,78 @@ void prepareParticleOutput(const std::string& directory) {
     }
 }
 
-void extrapolateComponent(int width, int height, std::vector<float>& velocities,
-                          const std::vector<float>& weights, std::vector<std::uint8_t>& valid,
-                          std::vector<std::uint8_t>& next) {
-    const std::size_t size = velocities.size();
-    valid.resize(size);
-    next.resize(size);
-    float* const field = velocities.data();
-    auto* currentMask = valid.data();
-    auto* nextMask = next.data();
-    for (std::size_t i = 0; i < size; ++i) {
-        currentMask[i] = weights[i] > 0.0f;
-    }
-
-    for (int layer = 0; layer < 3; ++layer) {
-        // Keep existing marks and read only faces known at the start of this pass.
-        std::copy_n(currentMask, size, nextMask);
-        for (int j = 0; j < height; ++j) {
-            const int row = j * width;
-            for (int i = 0; i < width; ++i) {
-                const int face = row + i;
-                if (currentMask[face]) continue;
-
-                float sum = 0.0f;
-                int count = 0;
-                const auto take = [&](int neighbor) {
-                    if (currentMask[neighbor]) {
-                        sum += field[neighbor];
-                        ++count;
-                    }
-                };
-                if (i > 0) take(face - 1);
-                if (i + 1 < width) take(face + 1);
-                if (j > 0) take(face - width);
-                if (j + 1 < height) take(face + width);
-
-                if (count > 0) {
-                    field[face] = sum / static_cast<float>(count);
-                    nextMask[face] = 1;
-                }
-            }
-        }
-        std::swap(currentMask, nextMask);
-    }
 }
 
+namespace {
+
+/// Brzi floor: jedna cjelobrojna konverzija + korekcija za negativne brojeve.
+inline int fastFloor(float x) {
+    const int i = static_cast<int>(x);
+    return i - (x < static_cast<float>(i) ? 1 : 0);
 }
+
+inline int clampInt(int v, int lo, int hi) {
+    return v < lo ? lo : (v > hi ? hi : v);
+}
+
+/// 4 indeksa lica + 4 bilinearne tezine. Racuna se jednom po cestici i koristi
+/// za u i uPrev (odnosno v i vPrev).
+struct Stencil {
+    int   i00, i10, i01, i11;
+    float w00, w10, w01, w11;
+};
+
+/// u-lica: (i*dx, (j+0.5)*dx), i in [0,NX], j in [0,NY-1].
+/// Cestice su uvijek unutar [dx+r, W-dx-r], pa su indeksi vec u opsegu;
+/// clamp je samo jednom po osi, kao zastita od NaN / izlaska iz domene.
+inline Stencil makeUStencil(const Grid& g, float px, float py) {
+    const float gx = px * g.invDx;
+    const float gy = py * g.invDx - 0.5f;
+    int i0 = fastFloor(gx);
+    int j0 = fastFloor(gy);
+    const float sx = gx - static_cast<float>(i0);
+    const float sy = gy - static_cast<float>(j0);
+    i0 = clampInt(i0, 0, g.NX - 1);
+    j0 = clampInt(j0, 0, g.NY - 2);
+    Stencil s;
+    s.i00 = g.uIndex(i0,     j0);
+    s.i10 = g.uIndex(i0 + 1, j0);
+    s.i01 = g.uIndex(i0,     j0 + 1);
+    s.i11 = g.uIndex(i0 + 1, j0 + 1);
+    s.w00 = (1.0f - sx) * (1.0f - sy);
+    s.w10 = sx * (1.0f - sy);
+    s.w01 = (1.0f - sx) * sy;
+    s.w11 = sx * sy;
+    return s;
+}
+
+/// v-lica: ((i+0.5)*dx, j*dx), i in [0,NX-1], j in [0,NY].
+inline Stencil makeVStencil(const Grid& g, float px, float py) {
+    const float gx = px * g.invDx - 0.5f;
+    const float gy = py * g.invDx;
+    int i0 = fastFloor(gx);
+    int j0 = fastFloor(gy);
+    const float sx = gx - static_cast<float>(i0);
+    const float sy = gy - static_cast<float>(j0);
+    i0 = clampInt(i0, 0, g.NX - 2);
+    j0 = clampInt(j0, 0, g.NY - 1);
+    Stencil s;
+    s.i00 = g.vIndex(i0,     j0);
+    s.i10 = g.vIndex(i0 + 1, j0);
+    s.i01 = g.vIndex(i0,     j0 + 1);
+    s.i11 = g.vIndex(i0 + 1, j0 + 1);
+    s.w00 = (1.0f - sx) * (1.0f - sy);
+    s.w10 = sx * (1.0f - sy);
+    s.w01 = (1.0f - sx) * sy;
+    s.w11 = sx * sy;
+    return s;
+}
+
+inline float sampleField(const float* f, const Stencil& s) {
+    return s.w00 * f[s.i00] + s.w10 * f[s.i10] + s.w01 * f[s.i01] + s.w11 * f[s.i11];
+}
+
+} // namespace
 
 bool SimConfig::validate(std::string& error) const {
     if (gridNX < 4 || gridNY < 4) {
@@ -130,11 +156,13 @@ FLIPSimulator::FLIPSimulator(const SimConfig& cfg)
     : config(checkedConfig(cfg))
     , grid(config.gridNX, config.gridNY, config.cellSize())
     , pressureSolver(config.pressureIterations, config.density, config.pressureTolerance)
-    , uValid(grid.u.size())
-    , vValid(grid.v.size())
-    , uNext(grid.u.size())
-    , vNext(grid.v.size())
 {
+    const auto faceCount = std::max(grid.u.size(), grid.v.size());
+    extrapolationValid.reserve(faceCount);
+    extrapolationQueued.reserve(faceCount);
+    extrapolationFront.reserve(faceCount);
+    extrapolationCandidates.reserve(faceCount);
+    extrapolationValues.reserve(faceCount);
 }
 
 void FLIPSimulator::initialize() {
@@ -258,7 +286,6 @@ void FLIPSimulator::step(float dt) {
 
     // STAGE 6: Advection and collisions
     updateParticlePositions(dt);
-    handleCollisions();
 }
 
 void FLIPSimulator::run() {
@@ -293,92 +320,37 @@ void FLIPSimulator::run() {
 // ============================================================================
 
 void FLIPSimulator::particleToGrid() {
-    float dx = grid.dx;
-    float invDx = grid.invDx;
-    int NX = grid.NX;
-    int NY = grid.NY;
-
-    // Clear velocity and weight accumulators
     std::fill(grid.u.begin(), grid.u.end(), 0.0f);
     std::fill(grid.uWeight.begin(), grid.uWeight.end(), 0.0f);
     std::fill(grid.v.begin(), grid.v.end(), 0.0f);
     std::fill(grid.vWeight.begin(), grid.vWeight.end(), 0.0f);
 
+    float* const u  = grid.u.data();
+    float* const uW = grid.uWeight.data();
+    float* const v  = grid.v.data();
+    float* const vW = grid.vWeight.data();
+
     for (const auto& p : particles) {
-        // ---- Scatter vx onto u-faces ----
-        // u-faces are at positions (i*dx, (j+0.5)*dx)
-        // Convert particle position to u-face grid coordinates
-        float ux = p.x * invDx;
-        float uy = p.y * invDx - 0.5f;
+        // Neiskoristene w00..w11 i provjere granica iz v0 su uklonjene:
+        // stencil vraca vec izracunate tezine i indekse u validnom opsegu.
+        const Stencil su = makeUStencil(grid, p.x, p.y);
+        u[su.i00] += su.w00 * p.vx;  uW[su.i00] += su.w00;
+        u[su.i10] += su.w10 * p.vx;  uW[su.i10] += su.w10;
+        u[su.i01] += su.w01 * p.vx;  uW[su.i01] += su.w01;
+        u[su.i11] += su.w11 * p.vx;  uW[su.i11] += su.w11;
 
-        int i0 = static_cast<int>(std::floor(ux));
-        int j0 = static_cast<int>(std::floor(uy));
-
-        float sx = ux - static_cast<float>(i0);  // fractional part in x
-        float sy = uy - static_cast<float>(j0);  // fractional part in y
-
-        // Bilinear weights
-        float w00 = (1.0f - sx) * (1.0f - sy);
-        float w10 = sx * (1.0f - sy);
-        float w01 = (1.0f - sx) * sy;
-        float w11 = sx * sy;
-
-        // Accumulate onto the four nearest u-faces
-        // u has dimensions (NX+1) x NY, valid indices: i ∈ [0,NX], j ∈ [0,NY-1]
-        for (int dj = 0; dj <= 1; ++dj) {
-            for (int di = 0; di <= 1; ++di) {
-                int ii = i0 + di;
-                int jj = j0 + dj;
-                if (ii >= 0 && ii <= NX && jj >= 0 && jj < NY) {
-                    float w = (di == 0 ? (1.0f - sx) : sx) * (dj == 0 ? (1.0f - sy) : sy);
-                    int idx = grid.uIndex(ii, jj);
-                    grid.u[idx] += w * p.vx;
-                    grid.uWeight[idx] += w;
-                }
-            }
-        }
-
-        // ---- Scatter vy onto v-faces ----
-        // v-faces are at positions ((i+0.5)*dx, j*dx)
-        float vx = p.x * invDx - 0.5f;
-        float vy = p.y * invDx;
-
-        i0 = static_cast<int>(std::floor(vx));
-        j0 = static_cast<int>(std::floor(vy));
-
-        sx = vx - static_cast<float>(i0);
-        sy = vy - static_cast<float>(j0);
-
-        // Accumulate onto the four nearest v-faces
-        // v has dimensions NX x (NY+1), valid indices: i ∈ [0,NX-1], j ∈ [0,NY]
-        for (int dj = 0; dj <= 1; ++dj) {
-            for (int di = 0; di <= 1; ++di) {
-                int ii = i0 + di;
-                int jj = j0 + dj;
-                if (ii >= 0 && ii < NX && jj >= 0 && jj <= NY) {
-                    float w = (di == 0 ? (1.0f - sx) : sx) * (dj == 0 ? (1.0f - sy) : sy);
-                    int idx = grid.vIndex(ii, jj);
-                    grid.v[idx] += w * p.vy;
-                    grid.vWeight[idx] += w;
-                }
-            }
-        }
+        const Stencil sv = makeVStencil(grid, p.x, p.y);
+        v[sv.i00] += sv.w00 * p.vy;  vW[sv.i00] += sv.w00;
+        v[sv.i10] += sv.w10 * p.vy;  vW[sv.i10] += sv.w10;
+        v[sv.i01] += sv.w01 * p.vy;  vW[sv.i01] += sv.w01;
+        v[sv.i11] += sv.w11 * p.vy;  vW[sv.i11] += sv.w11;
     }
 
-    // Normalize by weights
     for (int idx = 0; idx < grid.uSize(); ++idx) {
-        if (grid.uWeight[idx] > 0.0f) {
-            grid.u[idx] /= grid.uWeight[idx];
-        } else {
-            grid.u[idx] = 0.0f;
-        }
+        if (uW[idx] > 0.0f) u[idx] /= uW[idx]; else u[idx] = 0.0f;
     }
     for (int idx = 0; idx < grid.vSize(); ++idx) {
-        if (grid.vWeight[idx] > 0.0f) {
-            grid.v[idx] /= grid.vWeight[idx];
-        } else {
-            grid.v[idx] = 0.0f;
-        }
+        if (vW[idx] > 0.0f) v[idx] /= vW[idx]; else v[idx] = 0.0f;
     }
 }
 
@@ -387,7 +359,7 @@ void FLIPSimulator::particleToGrid() {
 // ============================================================================
 
 void FLIPSimulator::updateCellTypes() {
-    float dx = grid.dx;
+    const float invDx = grid.invDx;
     int NX = grid.NX;
     int NY = grid.NY;
 
@@ -403,8 +375,8 @@ void FLIPSimulator::updateCellTypes() {
 
     // Mark cells containing particles as FLUID
     for (const auto& p : particles) {
-        int ci = static_cast<int>(p.x / dx);
-        int cj = static_cast<int>(p.y / dx);
+        int ci = static_cast<int>(p.x * invDx);
+        int cj = static_cast<int>(p.y * invDx);
         ci = std::max(0, std::min(ci, NX - 1));
         cj = std::max(0, std::min(cj, NY - 1));
         int idx = grid.cellIndex(ci, cj);
@@ -418,9 +390,70 @@ void FLIPSimulator::updateCellTypes() {
 // Velocity extrapolation (fluid -> air)
 // ============================================================================
 
+// Ekstrapolacija jednog polja lica dimenzija W x H (indeks = j*W + i).
+// Umjesto 3 prolaza kroz CIJELU mrezu radi se samo na "granici": lica koja su
+// u prethodnom sloju postala validna. Lice dobiva prosjek validnih
+// susjeda (lijevo, desno, dolje, gore) s pocetka sloja.
+void FLIPSimulator::extrapolateFaces(std::vector<float>& f, const std::vector<float>& weight,
+                                    int W, int H, int layers) {
+    const std::size_t n = f.size();
+    auto& valid = extrapolationValid;
+    auto& queued = extrapolationQueued;
+    auto& front = extrapolationFront;
+    auto& cand = extrapolationCandidates;
+    auto& vals = extrapolationValues;
+    valid.resize(n);
+    queued.assign(n, 0);
+    front.clear();
+
+    for (std::size_t k = 0; k < n; ++k) {
+        valid[k] = weight[k] > 0.0f;
+        if (valid[k]) front.push_back(static_cast<int>(k));
+    }
+
+    for (int layer = 0; layer < layers; ++layer) {
+        // 1) kandidati = nevalidni susjedi lica sa granice
+        cand.clear();
+        for (const int k : front) {
+            const int j = k / W;
+            const int i = k - j * W;
+            if (i > 0     && !valid[k - 1] && !queued[k - 1]) { queued[k - 1] = 1; cand.push_back(k - 1); }
+            if (i < W - 1 && !valid[k + 1] && !queued[k + 1]) { queued[k + 1] = 1; cand.push_back(k + 1); }
+            if (j > 0     && !valid[k - W] && !queued[k - W]) { queued[k - W] = 1; cand.push_back(k - W); }
+            if (j < H - 1 && !valid[k + W] && !queued[k + W]) { queued[k + W] = 1; cand.push_back(k + W); }
+        }
+        if (cand.empty()) break;
+
+        // 2) prosjek validnih susjeda (nista se jos ne upisuje u valid)
+        vals.resize(cand.size());
+        for (std::size_t c = 0; c < cand.size(); ++c) {
+            const int k = cand[c];
+            const int j = k / W;
+            const int i = k - j * W;
+            float sum = 0.0f;
+            int count = 0;
+            if (i > 0     && valid[k - 1]) { sum += f[k - 1]; ++count; }
+            if (i < W - 1 && valid[k + 1]) { sum += f[k + 1]; ++count; }
+            if (j > 0     && valid[k - W]) { sum += f[k - W]; ++count; }
+            if (j < H - 1 && valid[k + W]) { sum += f[k + W]; ++count; }
+            vals[c] = sum / static_cast<float>(count);   // count >= 1 po konstrukciji
+        }
+
+        // 3) upis; nova lica postaju granica sljedeceg sloja
+        for (std::size_t c = 0; c < cand.size(); ++c) {
+            const int k = cand[c];
+            f[k] = vals[c];
+            valid[k] = 1;
+            queued[k] = 0;
+        }
+        front.swap(cand);
+    }
+}
+
 void FLIPSimulator::extrapolateVelocities() {
-    extrapolateComponent(grid.NX + 1, grid.NY, grid.u, grid.uWeight, uValid, uNext);
-    extrapolateComponent(grid.NX, grid.NY + 1, grid.v, grid.vWeight, vValid, vNext);
+    // u-lica: (NX+1) x NY, v-lica: NX x (NY+1); raspored j*W + i (kao uIndex/vIndex)
+    extrapolateFaces(grid.u, grid.uWeight, grid.NX + 1, grid.NY, 3);
+    extrapolateFaces(grid.v, grid.vWeight, grid.NX,     grid.NY + 1, 3);
 }
 
 // ============================================================================
@@ -532,20 +565,25 @@ void FLIPSimulator::solvePressure(float dt) {
 // ============================================================================
 
 void FLIPSimulator::gridToParticle() {
-    float alpha = config.flipAlpha;
+    const float alpha = config.flipAlpha;
+    const float* const u     = grid.u.data();
+    const float* const v     = grid.v.data();
+    const float* const uPrev = grid.uPrev.data();
+    const float* const vPrev = grid.vPrev.data();
 
     for (auto& p : particles) {
-        // PIC: interpolate corrected grid velocity directly
-        float picVx = interpolateU(p.x, p.y, grid.u);
-        float picVy = interpolateV(p.x, p.y, grid.v);
+        // 2 stencila po cestici umjesto 4 punih interpolacija
+        const Stencil su = makeUStencil(grid, p.x, p.y);
+        const Stencil sv = makeVStencil(grid, p.x, p.y);
 
-        // FLIP: particle velocity + grid velocity change
-        float prevVx = interpolateU(p.x, p.y, grid.uPrev);
-        float prevVy = interpolateV(p.x, p.y, grid.vPrev);
-        float flipVx = p.vx + (picVx - prevVx);
-        float flipVy = p.vy + (picVy - prevVy);
+        const float picVx  = sampleField(u,     su);
+        const float picVy  = sampleField(v,     sv);
+        const float prevVx = sampleField(uPrev, su);
+        const float prevVy = sampleField(vPrev, sv);
 
-        // Blend PIC and FLIP
+        const float flipVx = p.vx + (picVx - prevVx);
+        const float flipVy = p.vy + (picVy - prevVy);
+
         p.vx = (1.0f - alpha) * picVx + alpha * flipVx;
         p.vy = (1.0f - alpha) * picVy + alpha * flipVy;
     }
@@ -556,72 +594,11 @@ void FLIPSimulator::gridToParticle() {
 // ============================================================================
 
 float FLIPSimulator::interpolateU(float px, float py, const std::vector<float>& uField) const {
-    // u-faces are at positions (i*dx, (j+0.5)*dx)
-    // Convert world position to u-face grid coordinates
-    float dx = grid.dx;
-    float invDx = grid.invDx;
-
-    float gx = px * invDx;          // continuous grid x-index
-    float gy = py * invDx - 0.5f;   // offset because u is at cell-center height
-
-    int i0 = static_cast<int>(std::floor(gx));
-    int j0 = static_cast<int>(std::floor(gy));
-
-    float sx = gx - static_cast<float>(i0);
-    float sy = gy - static_cast<float>(j0);
-
-    // Clamp indices to valid range: u has (NX+1) columns and NY rows
-    auto clampI = [&](int i) { return std::max(0, std::min(i, grid.NX)); };
-    auto clampJ = [&](int j) { return std::max(0, std::min(j, grid.NY - 1)); };
-
-    int i0c = clampI(i0);
-    int i1c = clampI(i0 + 1);
-    int j0c = clampJ(j0);
-    int j1c = clampJ(j0 + 1);
-
-    float v00 = uField[grid.uIndex(i0c, j0c)];
-    float v10 = uField[grid.uIndex(i1c, j0c)];
-    float v01 = uField[grid.uIndex(i0c, j1c)];
-    float v11 = uField[grid.uIndex(i1c, j1c)];
-
-    return (1.0f - sx) * (1.0f - sy) * v00
-         +        sx  * (1.0f - sy) * v10
-         + (1.0f - sx) *        sy  * v01
-         +        sx  *        sy  * v11;
+    return sampleField(uField.data(), makeUStencil(grid, px, py));
 }
 
 float FLIPSimulator::interpolateV(float px, float py, const std::vector<float>& vField) const {
-    // v-faces are at positions ((i+0.5)*dx, j*dx)
-    float dx = grid.dx;
-    float invDx = grid.invDx;
-
-    float gx = px * invDx - 0.5f;   // offset because v is at cell-center width
-    float gy = py * invDx;          // continuous grid y-index
-
-    int i0 = static_cast<int>(std::floor(gx));
-    int j0 = static_cast<int>(std::floor(gy));
-
-    float sx = gx - static_cast<float>(i0);
-    float sy = gy - static_cast<float>(j0);
-
-    // Clamp indices: v has NX columns and (NY+1) rows
-    auto clampI = [&](int i) { return std::max(0, std::min(i, grid.NX - 1)); };
-    auto clampJ = [&](int j) { return std::max(0, std::min(j, grid.NY)); };
-
-    int i0c = clampI(i0);
-    int i1c = clampI(i0 + 1);
-    int j0c = clampJ(j0);
-    int j1c = clampJ(j0 + 1);
-
-    float v00 = vField[grid.vIndex(i0c, j0c)];
-    float v10 = vField[grid.vIndex(i1c, j0c)];
-    float v01 = vField[grid.vIndex(i0c, j1c)];
-    float v11 = vField[grid.vIndex(i1c, j1c)];
-
-    return (1.0f - sx) * (1.0f - sy) * v00
-         +        sx  * (1.0f - sy) * v10
-         + (1.0f - sx) *        sy  * v01
-         +        sx  *        sy  * v11;
+    return sampleField(vField.data(), makeVStencil(grid, px, py));
 }
 
 // ============================================================================
@@ -629,52 +606,36 @@ float FLIPSimulator::interpolateV(float px, float py, const std::vector<float>& 
 // ============================================================================
 
 void FLIPSimulator::updateParticlePositions(float dt) {
-    // Use RK2 (midpoint) advection with the corrected grid velocity field.
-    // This is more accurate than forward Euler and avoids excessive numerical diffusion.
-    //
-    // Step 1: Compute midpoint position
-    //   x_mid = x + 0.5 * dt * v(x)
-    // Step 2: Evaluate velocity at midpoint
-    //   v_mid = interpolate(grid, x_mid)
-    // Step 3: Full step
-    //   x_new = x + dt * v_mid
+    // RK2 (midpoint) advekcija; interpolacija je inlinovana preko stencila.
+    const float minX = config.cellSize() + config.particleRadius;
+    const float maxX = config.domainWidth - config.cellSize() - config.particleRadius;
+    const float minY = config.cellSize() + config.particleRadius;
+    const float maxY = config.domainHeight() - config.cellSize() - config.particleRadius;
+    const float halfDx = 0.5f * grid.dx;
 
-    float minX = config.cellSize() + config.particleRadius;
-    float maxX = config.domainWidth - config.cellSize() - config.particleRadius;
-    float minY = config.cellSize() + config.particleRadius;
-    float maxY = config.domainHeight() - config.cellSize() - config.particleRadius;
+    const float* const u = grid.u.data();
+    const float* const v = grid.v.data();
 
     for (auto& p : particles) {
-        float maxSpeed = std::max(std::fabs(p.vx), std::fabs(p.vy));
-        int substeps = std::max(1, static_cast<int>(std::ceil(
-            maxSpeed * dt / (0.5f * grid.dx))));
-        float subDt = dt / static_cast<float>(substeps);
+        const float maxSpeed = std::max(std::fabs(p.vx), std::fabs(p.vy));
+        const int substeps = std::max(1, static_cast<int>(std::ceil(maxSpeed * dt / halfDx)));
+        const float subDt = dt / static_cast<float>(substeps);
 
         for (int substep = 0; substep < substeps; ++substep) {
-            float vx0 = interpolateU(p.x, p.y, grid.u);
-            float vy0 = interpolateV(p.x, p.y, grid.v);
-            float mx = std::max(minX, std::min(p.x + 0.5f * subDt * vx0, maxX));
-            float my = std::max(minY, std::min(p.y + 0.5f * subDt * vy0, maxY));
-            float vxm = interpolateU(mx, my, grid.u);
-            float vym = interpolateV(mx, my, grid.v);
+            const float vx0 = sampleField(u, makeUStencil(grid, p.x, p.y));
+            const float vy0 = sampleField(v, makeVStencil(grid, p.x, p.y));
+            const float mx = std::max(minX, std::min(p.x + 0.5f * subDt * vx0, maxX));
+            const float my = std::max(minY, std::min(p.y + 0.5f * subDt * vy0, maxY));
+            const float vxm = sampleField(u, makeUStencil(grid, mx, my));
+            const float vym = sampleField(v, makeVStencil(grid, mx, my));
 
             p.x += subDt * vxm;
             p.y += subDt * vym;
 
-            if (p.x < minX) {
-                p.x = minX;
-                p.vx = 0.0f;
-            } else if (p.x > maxX) {
-                p.x = maxX;
-                p.vx = 0.0f;
-            }
-            if (p.y < minY) {
-                p.y = minY;
-                p.vy = 0.0f;
-            } else if (p.y > maxY) {
-                p.y = maxY;
-                p.vy = 0.0f;
-            }
+            if (p.x < minX)      { p.x = minX; p.vx = 0.0f; }
+            else if (p.x > maxX) { p.x = maxX; p.vx = 0.0f; }
+            if (p.y < minY)      { p.y = minY; p.vy = 0.0f; }
+            else if (p.y > maxY) { p.y = maxY; p.vy = 0.0f; }
         }
     }
 }
