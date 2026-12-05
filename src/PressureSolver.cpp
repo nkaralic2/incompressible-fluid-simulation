@@ -98,95 +98,65 @@ void PressureSolver::solve(Grid& grid, float dt) const {
     initialResidual = 0.0f;
     residualRatio = 0.0f;
 
+    fluidIdx.clear();
+    rhs.clear();
+    nNb.clear();
     for (int j = 1; j < NY - 1; ++j) {
         for (int i = 1; i < NX - 1; ++i) {
             int idx = grid.cellIndex(i, j);
-            if (grid.cellType[idx] == CellType::FLUID) {
-                initialResidual = std::max(initialResidual,
-                    std::fabs(scale * grid.divergence[idx]));
-            }
+            if (grid.cellType[idx] != CellType::FLUID) continue;
+            int n = 0;
+            if (grid.cellType[idx - 1]  != CellType::SOLID) ++n;
+            if (grid.cellType[idx + 1]  != CellType::SOLID) ++n;
+            if (grid.cellType[idx - NX] != CellType::SOLID) ++n;
+            if (grid.cellType[idx + NX] != CellType::SOLID) ++n;
+            if (n == 0) continue;
+            float r = scale * grid.divergence[idx];
+            fluidIdx.push_back(idx);
+            rhs.push_back(r);
+            nNb.push_back(static_cast<float>(n));
+            initialResidual = std::max(initialResidual, std::fabs(r));
         }
     }
 
-    const int off[4] = {-1, 1, -NX, NX};
+    float* pOld = grid.pressureOld.data();
+    float* pNew = grid.pressureNew.data();
+    const int count = static_cast<int>(fluidIdx.size());
 
     for (int iter = 0; iter < maxIterations; ++iter) {
-        for (int j = 1; j < NY - 1; ++j) {
-            for (int i = 1; i < NX - 1; ++i) {
-                int idx = grid.cellIndex(i, j);
-                if (grid.cellType[idx] != CellType::FLUID) {
-                    grid.pressureNew[idx] = 0.0f;
-                    continue;
-                }
-                float sumP = 0.0f;
-                int numNeighbors = 0;
-                for (int k = 0; k < 4; ++k) {
-                    int n = idx + off[k];
-                    CellType ct = grid.cellType[n];
-                    if (ct != CellType::SOLID) {
-                        ++numNeighbors;
-                        if (ct == CellType::FLUID) sumP += grid.pressureOld[n];
-                    }
-                }
-                if (numNeighbors > 0) {
-                    grid.pressureNew[idx] = (sumP - scale * grid.divergence[idx]) /
-                                            static_cast<float>(numNeighbors);
-                } else {
-                    grid.pressureNew[idx] = 0.0f;
-                }
-            }
+        for (int k = 0; k < count; ++k) {
+            int idx = fluidIdx[k];
+            float sumP = pOld[idx - 1] + pOld[idx + 1] + pOld[idx - NX] + pOld[idx + NX];
+            pNew[idx] = (sumP - rhs[k]) / nNb[k];
         }
 
         bool doCheck = ((iter + 1) % checkEvery == 0) || (iter + 1 == maxIterations);
-        float maxDelta = 0.0f;
-        float maxPressure = 0.0f;
-        float maxPoissonResidual = 0.0f;
-        float maxRhs = 0.0f;
+        bool converged = false;
 
         if (doCheck) {
-            for (int j = 1; j < NY - 1; ++j) {
-                for (int i = 1; i < NX - 1; ++i) {
-                    int idx = grid.cellIndex(i, j);
-                    if (grid.cellType[idx] != CellType::FLUID) continue;
-
-                    maxDelta = std::max(maxDelta,
-                        std::fabs(grid.pressureNew[idx] - grid.pressureOld[idx]));
-                    maxPressure = std::max(maxPressure, std::fabs(grid.pressureNew[idx]));
-
-                    float neighborPressure = 0.0f;
-                    int nonSolidNeighbors = 0;
-                    for (int k = 0; k < 4; ++k) {
-                        int n = idx + off[k];
-                        CellType ct = grid.cellType[n];
-                        if (ct != CellType::SOLID) {
-                            ++nonSolidNeighbors;
-                            if (ct == CellType::FLUID) neighborPressure += grid.pressureNew[n];
-                        }
-                    }
-                    float rhs = scale * grid.divergence[idx];
-                    float residual = neighborPressure -
-                        static_cast<float>(nonSolidNeighbors) * grid.pressureNew[idx] - rhs;
-                    maxPoissonResidual = std::max(maxPoissonResidual, std::fabs(residual));
-                    maxRhs = std::max(maxRhs, std::fabs(rhs));
-                }
+            float maxDelta = 0.0f, maxP = 0.0f, maxRes = 0.0f, maxRhs = 0.0f;
+            for (int k = 0; k < count; ++k) {
+                int idx = fluidIdx[k];
+                float p = pNew[idx];
+                float nb = pNew[idx - 1] + pNew[idx + 1] + pNew[idx - NX] + pNew[idx + NX];
+                maxDelta = std::max(maxDelta, std::fabs(p - pOld[idx]));
+                maxP = std::max(maxP, std::fabs(p));
+                maxRes = std::max(maxRes, std::fabs(nb - nNb[k] * p - rhs[k]));
+                maxRhs = std::max(maxRhs, std::fabs(rhs[k]));
             }
-        }
-
-        std::swap(grid.pressureOld, grid.pressureNew);
-        lastIterations = iter + 1;
-
-        if (doCheck) {
             lastPressureDelta = maxDelta;
-            lastResidual = maxPoissonResidual;
+            lastResidual = maxRes;
             residualRatio = initialResidual > 0.0f ? lastResidual / initialResidual : 0.0f;
-            if (maxDelta <= tolerance * std::max(1.0f, maxPressure) &&
-                maxPoissonResidual <= tolerance * std::max(1.0f, maxRhs)) {
-                break;
-            }
+            converged = maxDelta <= tolerance * std::max(1.0f, maxP) &&
+                        maxRes <= tolerance * std::max(1.0f, maxRhs);
         }
+
+        std::swap(pOld, pNew);
+        lastIterations = iter + 1;
+        if (converged) break;
     }
 
-    std::copy(grid.pressureOld.begin(), grid.pressureOld.end(), grid.pressure.begin());
+    std::copy(pOld, pOld + grid.pressure.size(), grid.pressure.begin());
     applyPressureGradient(grid, dt);
 }
 
