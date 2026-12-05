@@ -280,7 +280,6 @@ void FLIPSimulator::step(float dt) {
 
     // STAGE 6: Advection and collisions
     updateParticlePositions(dt);
-    handleCollisions();
 }
 
 void FLIPSimulator::run() {
@@ -354,7 +353,7 @@ void FLIPSimulator::particleToGrid() {
 // ============================================================================
 
 void FLIPSimulator::updateCellTypes() {
-    float dx = grid.dx;
+    const float invDx = grid.invDx; 
     int NX = grid.NX;
     int NY = grid.NY;
 
@@ -370,8 +369,8 @@ void FLIPSimulator::updateCellTypes() {
 
     // Mark cells containing particles as FLUID
     for (const auto& p : particles) {
-        int ci = static_cast<int>(p.x / dx);
-        int cj = static_cast<int>(p.y / dx);
+        int ci = static_cast<int>(p.x * invDx);
+        int cj = static_cast<int>(p.y * invDx);
         ci = std::max(0, std::min(ci, NX - 1));
         cj = std::max(0, std::min(cj, NY - 1));
         int idx = grid.cellIndex(ci, cj);
