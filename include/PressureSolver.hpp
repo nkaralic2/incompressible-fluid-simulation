@@ -11,14 +11,12 @@
  *
  * where A coefficients account for FLUID/AIR/SOLID neighbor types.
  *
- * Uses red-black Gauss-Seidel (in-place, one buffer). Cells of one colour
- * depend only on cells of the other colour, so each half-sweep is trivially
- * parallelizable with OpenMP.
+ * Uses double-buffered Jacobi iteration (reads from pressureOld,
+ * writes to pressureNew, then swaps). This is trivially parallelizable
+ * with OpenMP and vectorizable with SIMD in future versions.
  */
 
 #include "Grid.hpp"
-
-#include <vector>
 
 /**
  * @class PressureSolver
@@ -34,7 +32,6 @@ public:
     mutable float lastPressureDelta;
     mutable float initialResidual;
     mutable float residualRatio;
-    int checkInterval;    ///< Provjera konvergencije svakih N iteracija (zadano 10)
 
     PressureSolver();
     PressureSolver(int maxIter, float rho, float convergenceTolerance = 1.0e-4f);
@@ -77,12 +74,6 @@ public:
      * @brief Compute and return the average absolute divergence across all FLUID cells.
      */
     float computeAvgDivergence(const Grid& grid) const;
-
-private:
-    // Liste FLUID celija po boji (i+j)&1, grade se jednom po pozivu solve() (A3)
-    mutable std::vector<int>   colorIdx[2];
-    mutable std::vector<float> colorDiag[2];   ///< broj ne-SOLID susjeda
-    mutable std::vector<float> colorRhs[2];    ///< scale * divergence
 };
 
 #endif // PRESSURE_SOLVER_HPP
