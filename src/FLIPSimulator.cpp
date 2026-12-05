@@ -384,79 +384,69 @@ void FLIPSimulator::updateCellTypes() {
 // Velocity extrapolation (fluid -> air)
 // ============================================================================
 
-void FLIPSimulator::extrapolateVelocities() {
-    const int NX = grid.NX;
-    const int NY = grid.NY;
+// Ekstrapolacija jednog polja lica dimenzija W x H (indeks = j*W + i).
+// Umjesto 3 prolaza kroz CIJELU mrezu radi se samo na "granici": lica koja su
+// u prethodnom sloju postala validna. Rezultat je identican v0: lice dobiva
+// prosjek validnih susjeda (lijevo, desno, dolje, gore) kakvi su bili na
+// POCETKU sloja.
+static void extrapolateFaces(std::vector<float>& f, const std::vector<float>& weight,
+                             int W, int H, int layers) {
+    const std::size_t n = f.size();
+    std::vector<std::uint8_t> valid(n), queued(n, 0);
+    std::vector<int> front, cand;
+    std::vector<float> vals;
+    front.reserve(n);
+    cand.reserve(n);
+    vals.reserve(n);
 
-    // valid = lice koje je P2G stvarno popunio (težina > 0)
-    std::vector<std::uint8_t> uValid(grid.u.size(), 0);
-    std::vector<std::uint8_t> vValid(grid.v.size(), 0);
-    for (std::size_t k = 0; k < uValid.size(); ++k) uValid[k] = grid.uWeight[k] > 0.0f;
-    for (std::size_t k = 0; k < vValid.size(); ++k) vValid[k] = grid.vWeight[k] > 0.0f;
-
-    // Svaki sloj širi brzinu za jedno lice u zrak. Čita se samo iz lica
-    // koja su bila validna na početku sloja (uValid), a nova se upisuju u uNext.
-    for (int layer = 0; layer < 3; ++layer) {
-        std::vector<std::uint8_t> uNext = uValid;
-        std::vector<std::uint8_t> vNext = vValid;
-
-        // ---- u-lica: (NX+1) x NY ----
-        for (int j = 0; j < NY; ++j) {
-            for (int i = 0; i <= NX; ++i) {
-                const int face = grid.uIndex(i, j);
-                if (uValid[face]) continue;
-
-                float sum = 0.0f;
-                int count = 0;
-                auto take = [&](int ni, int nj) {
-                    const int n = grid.uIndex(ni, nj);
-                    if (uValid[n]) {
-                        sum += grid.u[n];
-                        ++count;
-                    }
-                };
-                if (i > 0)      take(i - 1, j);
-                if (i < NX)     take(i + 1, j);
-                if (j > 0)      take(i, j - 1);
-                if (j < NY - 1) take(i, j + 1);
-
-                if (count > 0) {
-                    grid.u[face] = sum / static_cast<float>(count);
-                    uNext[face] = 1;
-                }
-            }
-        }
-
-        // ---- v-lica: NX x (NY+1) ----
-        for (int j = 0; j <= NY; ++j) {
-            for (int i = 0; i < NX; ++i) {
-                const int face = grid.vIndex(i, j);
-                if (vValid[face]) continue;
-
-                float sum = 0.0f;
-                int count = 0;
-                auto take = [&](int ni, int nj) {
-                    const int n = grid.vIndex(ni, nj);
-                    if (vValid[n]) {
-                        sum += grid.v[n];
-                        ++count;
-                    }
-                };
-                if (i > 0)      take(i - 1, j);
-                if (i < NX - 1) take(i + 1, j);
-                if (j > 0)      take(i, j - 1);
-                if (j < NY)     take(i, j + 1);
-
-                if (count > 0) {
-                    grid.v[face] = sum / static_cast<float>(count);
-                    vNext[face] = 1;
-                }
-            }
-        }
-
-        uValid.swap(uNext);
-        vValid.swap(vNext);
+    for (std::size_t k = 0; k < n; ++k) {
+        valid[k] = weight[k] > 0.0f;
+        if (valid[k]) front.push_back(static_cast<int>(k));
     }
+
+    for (int layer = 0; layer < layers; ++layer) {
+        // 1) kandidati = nevalidni susjedi lica sa granice
+        cand.clear();
+        for (const int k : front) {
+            const int j = k / W;
+            const int i = k - j * W;
+            if (i > 0     && !valid[k - 1] && !queued[k - 1]) { queued[k - 1] = 1; cand.push_back(k - 1); }
+            if (i < W - 1 && !valid[k + 1] && !queued[k + 1]) { queued[k + 1] = 1; cand.push_back(k + 1); }
+            if (j > 0     && !valid[k - W] && !queued[k - W]) { queued[k - W] = 1; cand.push_back(k - W); }
+            if (j < H - 1 && !valid[k + W] && !queued[k + W]) { queued[k + W] = 1; cand.push_back(k + W); }
+        }
+        if (cand.empty()) break;
+
+        // 2) prosjek validnih susjeda (nista se jos ne upisuje u valid)
+        vals.resize(cand.size());
+        for (std::size_t c = 0; c < cand.size(); ++c) {
+            const int k = cand[c];
+            const int j = k / W;
+            const int i = k - j * W;
+            float sum = 0.0f;
+            int count = 0;
+            if (i > 0     && valid[k - 1]) { sum += f[k - 1]; ++count; }
+            if (i < W - 1 && valid[k + 1]) { sum += f[k + 1]; ++count; }
+            if (j > 0     && valid[k - W]) { sum += f[k - W]; ++count; }
+            if (j < H - 1 && valid[k + W]) { sum += f[k + W]; ++count; }
+            vals[c] = sum / static_cast<float>(count);   // count >= 1 po konstrukciji
+        }
+
+        // 3) upis; nova lica postaju granica sljedeceg sloja
+        for (std::size_t c = 0; c < cand.size(); ++c) {
+            const int k = cand[c];
+            f[k] = vals[c];
+            valid[k] = 1;
+            queued[k] = 0;
+        }
+        front.swap(cand);
+    }
+}
+
+void FLIPSimulator::extrapolateVelocities() {
+    // u-lica: (NX+1) x NY, v-lica: NX x (NY+1); raspored j*W + i (kao uIndex/vIndex)
+    extrapolateFaces(grid.u, grid.uWeight, grid.NX + 1, grid.NY, 3);
+    extrapolateFaces(grid.v, grid.vWeight, grid.NX,     grid.NY + 1, 3);
 }
 
 // ============================================================================
