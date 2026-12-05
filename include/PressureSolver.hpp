@@ -33,9 +33,9 @@ public:
     mutable float lastPressureDelta;
     mutable float initialResidual;
     mutable float residualRatio;
-    mutable std::vector<int> fluidIdx;
-    mutable std::vector<float> rhs;
-    mutable std::vector<float> nNb;
+    mutable std::vector<int> colorIdx[2];
+    mutable std::vector<float> colorRhs[2];
+    mutable std::vector<float> colorN[2];
 
     PressureSolver();
     PressureSolver(int maxIter, float rho, float convergenceTolerance = 1.0e-4f);
