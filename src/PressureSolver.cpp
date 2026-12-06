@@ -58,11 +58,11 @@ void PressureSolver::computeDivergence(Grid& grid) const {
     int NY = grid.NY;
     float invDx = grid.invDx;
 
+    #pragma omp parallel for schedule(static)
     for (int j = 0; j < NY; ++j) {
         for (int i = 0; i < NX; ++i) {
             int idx = grid.cellIndex(i, j);
             if (grid.cellType[idx] == CellType::FLUID) {
-                // Divergence = (u_right - u_left + v_top - v_bottom) / dx
                 float uRight = grid.u[grid.uIndex(i + 1, j)];
                 float uLeft  = grid.u[grid.uIndex(i, j)];
                 float vTop   = grid.v[grid.vIndex(i, j + 1)];
@@ -124,6 +124,7 @@ void PressureSolver::solve(Grid& grid, float dt) const {
     const int count = static_cast<int>(fluidIdx.size());
 
     for (int iter = 0; iter < maxIterations; ++iter) {
+        #pragma omp parallel for schedule(static)
         for (int k = 0; k < count; ++k) {
             int idx = fluidIdx[k];
             float sumP = pOld[idx - 1] + pOld[idx + 1] + pOld[idx - NX] + pOld[idx + NX];
@@ -135,6 +136,7 @@ void PressureSolver::solve(Grid& grid, float dt) const {
 
         if (doCheck) {
             float maxDelta = 0.0f, maxP = 0.0f, maxRes = 0.0f, maxRhs = 0.0f;
+            #pragma omp parallel for schedule(static) reduction(max:maxDelta,maxP,maxRes,maxRhs)
             for (int k = 0; k < count; ++k) {
                 int idx = fluidIdx[k];
                 float p = pNew[idx];
@@ -174,6 +176,7 @@ void PressureSolver::applyPressureGradient(Grid& grid, float dt) const {
 
     // Correct u-velocities at interior vertical faces
     // u[i,j] is between cell (i-1,j) and (i,j)
+    #pragma omp parallel for schedule(static)
     for (int j = 1; j < NY - 1; ++j) {
         for (int i = 1; i < NX; ++i) {
             int leftCell  = grid.cellIndex(i - 1, j);
@@ -196,6 +199,7 @@ void PressureSolver::applyPressureGradient(Grid& grid, float dt) const {
 
     // Correct v-velocities at interior horizontal faces
     // v[i,j] is between cell (i,j-1) and (i,j)
+    #pragma omp parallel for schedule(static)
     for (int j = 1; j < NY; ++j) {
         for (int i = 1; i < NX - 1; ++i) {
             int belowCell = grid.cellIndex(i, j - 1);
@@ -224,6 +228,7 @@ float PressureSolver::computeMaxDivergence(const Grid& grid) const {
     int NX = grid.NX;
     int NY = grid.NY;
 
+    #pragma omp parallel for schedule(static) reduction(max:maxDiv)
     for (int j = 0; j < NY; ++j) {
         for (int i = 0; i < NX; ++i) {
             int idx = grid.cellIndex(i, j);
@@ -242,6 +247,7 @@ float PressureSolver::computeAvgDivergence(const Grid& grid) const {
     int NX = grid.NX;
     int NY = grid.NY;
 
+    #pragma omp parallel for schedule(static) reduction(+:sumDiv,count)
     for (int j = 0; j < NY; ++j) {
         for (int i = 0; i < NX; ++i) {
             int idx = grid.cellIndex(i, j);

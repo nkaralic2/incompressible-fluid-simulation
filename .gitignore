@@ -30,6 +30,9 @@ Makefile
 .ninja_deps
 .ninja_log
 build.ninja
+build/
+build_omp/
+build_seq/
 
 # IDE files
 .idea/
