@@ -1,6 +1,6 @@
 # 2D PIC/FLIP simulacija fluida
 
-Sekvencijalna 2D simulacija nekompresibilnog fluida u C++17. Projekat koristi PIC/FLIP metodu, MAC mrežu i Jacobi pressure solver za dam-break scenario.
+2D simulacija nekompresibilnog fluida u C++17. Projekat koristi PIC/FLIP metodu, MAC mrežu i Jacobi pressure solver za dam-break scenario. Serijski build je podrazumijevan; OpenMP paralelizacija i SIMD se uključuju opcijama.
 
 ## Funkcionalnosti
 
@@ -16,7 +16,7 @@ Sekvencijalna 2D simulacija nekompresibilnog fluida u C++17. Projekat koristi PI
 - SFML real-time viewer sa smooth water renderingom
 - Python/Matplotlib alat za CSV analizu i animacije
 
-Fizika je namjerno sekvencijalna. OpenMP i SIMD su dostupni samo kao CMake opcije (isključene po zadanom, vidi odjeljak "CMake opcije"), a u kodu još nema OpenMP direktiva. CUDA nije uključena.
+Serijska i OpenMP varijanta koriste iste izvorne fajlove. OpenMP direktive u simulaciji i solveru aktiviraju se opcijom `USE_OPENMP`; bez nje se petlje izvršavaju serijski. Rubne zone gravitacije, divergencije i pressure-gradient korekcije odvojene su od unutrašnjih petlji. `particleToGrid` ostaje serijski zbog scatter upisa u zajedničke grid ćelije. CUDA nije uključena.
 
 ## Struktura
 
@@ -67,9 +67,25 @@ Sve opcije su isključene po zadanom. Uključuju se pri konfiguraciji, npr. `-DU
 
 | Opcija | Šta radi | Napomena |
 |---|---|---|
-| `USE_OPENMP` | Dodaje `-fopenmp` | U kodu još nema `#pragma omp`, pa ubrzanja nema. Brojke su identične zadanom buildu. |
-| `USE_NATIVE` | Dodaje `-march=native` | Brojke se malo razlikuju od zadanog builda (npr. `divAfter` 1.20714 → 1.20717), pa se kontrolni brojevi porede s tolerancijom. |
+| `USE_OPENMP` | Povezuje OpenMP i aktivira `#pragma omp` direktive | Isključeno po zadanom. Sa `OMP_NUM_THREADS=1` izvršava se s jednom niti; za čisti serijski build ostavi `USE_OPENMP=OFF`. |
+| `USE_NATIVE` | Dodaje `-O3 -march=native -ffp-contract=off` za GCC/Clang | Isključeno po zadanom. Target-specifična optimizacija za lokalni CPU; FMA kontrakcija je isključena da bi kontrolni brojevi ostali stabilni. |
 | `USE_GPROF` | Dodaje `-pg` | Sama opcija nije testirana. Ručni `-pg` build na MinGW-u daje prazan gprof profil, pa se za profiliranje koristi AMD uProf (vidi `docs/04-Performansa-Evaluacija/01-Profiliranje-i-specifikacije.md`). |
+
+Za OpenMP build koristi odvojen build folder kako bi serijska konfiguracija ostala sačuvana:
+
+```powershell
+cmake -S . -B build-openmp -G "MinGW Makefiles" `
+  -DCMAKE_CXX_COMPILER="C:\msys64\ucrt64\bin\g++.exe" `
+  -DCMAKE_MAKE_PROGRAM="C:\msys64\ucrt64\bin\mingw32-make.exe" `
+  -DCMAKE_PREFIX_PATH="C:\msys64\ucrt64" `
+  -DUSE_OPENMP=ON -DUSE_NATIVE=ON
+cmake --build build-openmp --parallel 2
+
+$env:OMP_NUM_THREADS = "4"
+.\build-openmp\fluid_sim.exe --no-output --steps 200 --seed 42
+```
+
+Postavi `OMP_NUM_THREADS` na `1`, `2`, `4` ili `8` za broj niti. Promjena broja niti ne zahtijeva ponovno kompajliranje. Za istovremeno pokretanje serijskog slučaja koristi serijski build (`USE_OPENMP=OFF`) ili postavi `OMP_NUM_THREADS=1` u OpenMP buildu.
 
 ## Testovi
 
@@ -110,7 +126,7 @@ Profiliranje viewer-a:
 
 Surface rekonstrukcija i upload density/velocity tekstura rade se samo kada se promijeni simulacijski korak ili veličina prozora. Render vrijeme nije dio sekvencijalnog benchmarka.
 
-## Sekvencijalna simulacija
+## Serijska simulacija
 
 Headless 64x64 simulacija:
 

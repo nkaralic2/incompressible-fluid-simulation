@@ -54,23 +54,45 @@ PressureSolver::PressureSolver(int maxIter, float rho, float convergenceToleranc
 // ============================================================================
 
 void PressureSolver::computeDivergence(Grid& grid) const {
-    int NX = grid.NX;
-    int NY = grid.NY;
-    float invDx = grid.invDx;
+    const int NX = grid.NX;
+    const int NY = grid.NY;
+    const float invDx = grid.invDx;
+    const CellType* const cellTypes = grid.cellType.data();
+    const float* const uVelocity = grid.u.data();
+    const float* const vVelocity = grid.v.data();
+    float* const divergenceField = grid.divergence.data();
+
+    // The outer cell ring is SOLID; its divergence is always zero.
+    for (int i = 0; i < NX; ++i) {
+        divergenceField[i] = 0.0f;
+        if (NY > 1) divergenceField[(NY - 1) * NX + i] = 0.0f;
+    }
+    for (int j = 1; j < NY - 1; ++j) {
+        divergenceField[j * NX] = 0.0f;
+        if (NX > 1) divergenceField[j * NX + NX - 1] = 0.0f;
+    }
 
     #pragma omp parallel for schedule(static)
-    for (int j = 0; j < NY; ++j) {
-        for (int i = 0; i < NX; ++i) {
-            int idx = grid.cellIndex(i, j);
-            if (grid.cellType[idx] == CellType::FLUID) {
-                float uRight = grid.u[grid.uIndex(i + 1, j)];
-                float uLeft  = grid.u[grid.uIndex(i, j)];
-                float vTop   = grid.v[grid.vIndex(i, j + 1)];
-                float vBot   = grid.v[grid.vIndex(i, j)];
-                grid.divergence[idx] = (uRight - uLeft + vTop - vBot) * invDx;
-            } else {
-                grid.divergence[idx] = 0.0f;
-            }
+    for (int j = 1; j < NY - 1; ++j) {
+        const int cellRow = j * NX;
+        const int uRow = j * (NX + 1);
+        const int vRow = j * NX;
+        const int vTopRow = vRow + NX;
+        #pragma omp simd
+        for (int i = 1; i < NX - 1; ++i) {
+            const int idx = cellRow + i;
+            const float uRight = uVelocity[uRow + i + 1];
+            const float uLeft  = uVelocity[uRow + i];
+            const float vTop   = vVelocity[vTopRow + i];
+            const float vBot   = vVelocity[vRow + i];
+            divergenceField[idx] = (uRight - uLeft + vTop - vBot) * invDx;
+        }
+        #pragma omp simd
+        for (int i = 1; i < NX - 1; ++i) {
+            const int idx = cellRow + i;
+            const float fluidMask =
+                static_cast<float>(cellTypes[idx] == CellType::FLUID);
+            divergenceField[idx] *= fluidMask;
         }
     }
 }
@@ -137,7 +159,7 @@ void PressureSolver::solve(Grid& grid, float dt) const {
         float* pNew = pB;
 
         for (int iter = 0; iter < maxIterations; ++iter) {
-            #pragma omp for schedule(static)
+            #pragma omp for simd schedule(static)
             for (int k = 0; k < count; ++k) {
                 int idx = fluidIdx[k];
                 float sumP = pOld[idx - 1] + pOld[idx + 1] + pOld[idx - NX] + pOld[idx + NX];
@@ -152,7 +174,7 @@ void PressureSolver::solve(Grid& grid, float dt) const {
                     maxDelta = 0.0f; maxP = 0.0f; maxRes = 0.0f; maxRhs = 0.0f;
                 }   // barijera: reset je gotov prije redukcije
 
-                #pragma omp for schedule(static) reduction(max:maxDelta,maxP,maxRes,maxRhs)
+                #pragma omp for simd schedule(static) reduction(max:maxDelta,maxP,maxRes,maxRhs)
                 for (int k = 0; k < count; ++k) {
                     int idx = fluidIdx[k];
                     float p = pNew[idx];
@@ -193,54 +215,112 @@ void PressureSolver::solve(Grid& grid, float dt) const {
 // ============================================================================
 
 void PressureSolver::applyPressureGradient(Grid& grid, float dt) const {
-    int NX = grid.NX;
-    int NY = grid.NY;
-    float dx = grid.dx;
+    const int NX = grid.NX;
+    const int NY = grid.NY;
+    const float dx = grid.dx;
+    const CellType* const cellTypes = grid.cellType.data();
+    const float* const pressure = grid.pressure.data();
+    float* const uVelocity = grid.u.data();
+    float* const vVelocity = grid.v.data();
 
     // Correction scale: dt / (ρ * dx)
-    float gradScale = dt / (density * dx);
+    const float gradScale = dt / (density * dx);
 
-    // Correct u-velocities at interior vertical faces
-    // u[i,j] is between cell (i-1,j) and (i,j)
-    #pragma omp parallel for schedule(static)
+    const auto correctUFace = [&](int i, int j) {
+        const int leftCell = grid.cellIndex(i - 1, j);
+        const int rightCell = grid.cellIndex(i, j);
+        if (grid.cellType[leftCell] == CellType::SOLID ||
+            grid.cellType[rightCell] == CellType::SOLID) {
+            return;
+        }
+        if (grid.cellType[leftCell] == CellType::FLUID ||
+            grid.cellType[rightCell] == CellType::FLUID) {
+            const float pRight = grid.pressure[rightCell];
+            const float pLeft = grid.pressure[leftCell];
+            grid.u[grid.uIndex(i, j)] -= gradScale * (pRight - pLeft);
+        }
+    };
+
+    const auto correctVFace = [&](int i, int j) {
+        const int belowCell = grid.cellIndex(i, j - 1);
+        const int aboveCell = grid.cellIndex(i, j);
+        if (grid.cellType[belowCell] == CellType::SOLID ||
+            grid.cellType[aboveCell] == CellType::SOLID) {
+            return;
+        }
+        if (grid.cellType[belowCell] == CellType::FLUID ||
+            grid.cellType[aboveCell] == CellType::FLUID) {
+            const float pAbove = grid.pressure[aboveCell];
+            const float pBelow = grid.pressure[belowCell];
+            grid.v[grid.vIndex(i, j)] -= gradScale * (pAbove - pBelow);
+        }
+    };
+
+    // Keep perimeter-adjacent faces on the scalar path.
     for (int j = 1; j < NY - 1; ++j) {
-        for (int i = 1; i < NX; ++i) {
-            int leftCell  = grid.cellIndex(i - 1, j);
-            int rightCell = grid.cellIndex(i, j);
-
-            // Only correct if at least one adjacent cell is FLUID
-            // and neither is SOLID (boundary conditions handle SOLID faces)
-            if (grid.cellType[leftCell] == CellType::SOLID ||
-                grid.cellType[rightCell] == CellType::SOLID) {
-                continue;
-            }
-            if (grid.cellType[leftCell] == CellType::FLUID ||
-                grid.cellType[rightCell] == CellType::FLUID) {
-                float pRight = grid.pressure[rightCell];
-                float pLeft  = grid.pressure[leftCell];
-                grid.u[grid.uIndex(i, j)] -= gradScale * (pRight - pLeft);
-            }
+        if (NX > 1) {
+            correctUFace(1, j);
+            if (NX > 2) correctUFace(NX - 1, j);
+        }
+    }
+    if (NY > 2) {
+        for (int i = 2; i < NX - 1; ++i) {
+            correctUFace(i, 1);
+            if (NY > 3) correctUFace(i, NY - 2);
         }
     }
 
-    // Correct v-velocities at interior horizontal faces
-    // v[i,j] is between cell (i,j-1) and (i,j)
     #pragma omp parallel for schedule(static)
-    for (int j = 1; j < NY; ++j) {
-        for (int i = 1; i < NX - 1; ++i) {
-            int belowCell = grid.cellIndex(i, j - 1);
-            int aboveCell = grid.cellIndex(i, j);
+    for (int j = 2; j < NY - 2; ++j) {
+        const int cellRow = j * NX;
+        const int uRow = j * (NX + 1);
+        #pragma omp simd
+        for (int i = 2; i < NX - 1; ++i) {
+            const int leftCell = cellRow + i - 1;
+            const int rightCell = cellRow + i;
+            const CellType leftType = cellTypes[leftCell];
+            const CellType rightType = cellTypes[rightCell];
+            const bool update = (leftType != CellType::SOLID) &
+                                (rightType != CellType::SOLID) &
+                                ((leftType == CellType::FLUID) |
+                                 (rightType == CellType::FLUID));
+            const int face = uRow + i;
+            const float correction =
+                gradScale * (pressure[rightCell] - pressure[leftCell]);
+            uVelocity[face] = uVelocity[face] -
+                correction * static_cast<float>(update);
+        }
+    }
 
-            if (grid.cellType[belowCell] == CellType::SOLID ||
-                grid.cellType[aboveCell] == CellType::SOLID) {
-                continue;
-            }
-            if (grid.cellType[belowCell] == CellType::FLUID ||
-                grid.cellType[aboveCell] == CellType::FLUID) {
-                float pAbove = grid.pressure[aboveCell];
-                float pBelow = grid.pressure[belowCell];
-                grid.v[grid.vIndex(i, j)] -= gradScale * (pAbove - pBelow);
-            }
+    for (int i = 1; i < NX - 1; ++i) {
+        if (NY > 1) correctVFace(i, 1);
+        if (NY > 2) correctVFace(i, NY - 1);
+    }
+    for (int j = 2; j < NY - 1; ++j) {
+        correctVFace(1, j);
+        if (NX > 3) correctVFace(NX - 2, j);
+    }
+
+    #pragma omp parallel for schedule(static)
+    for (int j = 2; j < NY - 1; ++j) {
+        const int cellBelowRow = (j - 1) * NX;
+        const int cellAboveRow = j * NX;
+        const int vRow = j * NX;
+        #pragma omp simd
+        for (int i = 2; i < NX - 2; ++i) {
+            const int belowCell = cellBelowRow + i;
+            const int aboveCell = cellAboveRow + i;
+            const CellType belowType = cellTypes[belowCell];
+            const CellType aboveType = cellTypes[aboveCell];
+            const bool update = (belowType != CellType::SOLID) &
+                                (aboveType != CellType::SOLID) &
+                                ((belowType == CellType::FLUID) |
+                                 (aboveType == CellType::FLUID));
+            const int face = vRow + i;
+            const float correction =
+                gradScale * (pressure[aboveCell] - pressure[belowCell]);
+            vVelocity[face] = vVelocity[face] -
+                correction * static_cast<float>(update);
         }
     }
 }
@@ -254,7 +334,7 @@ float PressureSolver::computeMaxDivergence(const Grid& grid) const {
     int NX = grid.NX;
     int NY = grid.NY;
 
-    #pragma omp parallel for schedule(static) reduction(max:maxDiv)
+    #pragma omp parallel for simd collapse(2) schedule(static) reduction(max:maxDiv)
     for (int j = 0; j < NY; ++j) {
         for (int i = 0; i < NX; ++i) {
             int idx = grid.cellIndex(i, j);
@@ -273,7 +353,7 @@ float PressureSolver::computeAvgDivergence(const Grid& grid) const {
     int NX = grid.NX;
     int NY = grid.NY;
 
-    #pragma omp parallel for schedule(static) reduction(+:sumDiv,count)
+    #pragma omp parallel for simd collapse(2) schedule(static) reduction(+:sumDiv,count)
     for (int j = 0; j < NY; ++j) {
         for (int i = 0; i < NX; ++i) {
             int idx = grid.cellIndex(i, j);
