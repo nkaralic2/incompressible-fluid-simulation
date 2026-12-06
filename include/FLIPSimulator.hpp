@@ -93,6 +93,8 @@ public:
 
     int currentStep = 0;
 
+    bool collectDiagnostics = true;
+
     // Divergence metrics (updated each step for reporting)
     float divBeforeProjection = 0.0f;
     float divAfterProjection  = 0.0f;
