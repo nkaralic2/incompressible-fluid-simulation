@@ -255,36 +255,20 @@ void FLIPSimulator::initializeParticles() {
 // ============================================================================
 
 void FLIPSimulator::step(float dt) {
-    // STAGE 2: Particle to Grid
     particleToGrid();
-
-    // Classify cells
     updateCellTypes();
-
     extrapolateVelocities();
-
-    // Snapshot velocities for FLIP (before forces and pressure)
     savePreviousVelocities();
-
-    // STAGE 3: External forces
     applyGravity(dt);
-
-    // Enforce solid boundary conditions
     applyBoundaryConditions();
-
-    // STAGE 4: Pressure projection
     solvePressure(dt);
-
-    // Re-enforce boundary conditions after pressure correction
     applyBoundaryConditions();
 
-    pressureSolver.computeDivergence(grid);
-    divAfterProjection = pressureSolver.computeMaxDivergence(grid);
-
-    // STAGE 5: Grid to Particle
+    if (collectDiagnostics) {
+        pressureSolver.computeDivergence(grid);
+        divAfterProjection = pressureSolver.computeMaxDivergence(grid);
+    }
     gridToParticle();
-
-    // STAGE 6: Advection and collisions
     updateParticlePositions(dt);
 }
 
@@ -295,6 +279,7 @@ void FLIPSimulator::run() {
 
     for (int s = 0; s < config.numSteps; ++s) {
         currentStep = s;
+        collectDiagnostics = ((s + 1) % 50 == 0 || s == 0 || s == config.numSteps - 1);
         step(config.dt);
 
         // Output particle data at configured intervals
@@ -497,49 +482,33 @@ void FLIPSimulator::applyGravity(float dt) {
 // ============================================================================
 
 void FLIPSimulator::applyBoundaryConditions() {
-    int NX = grid.NX;
-    int NY = grid.NY;
+    const int NX = grid.NX;
+    const int NY = grid.NY;
 
-    // Zero out velocity components at solid boundaries.
-    // For u-faces: u[i,j] is between cell (i-1,j) and (i,j).
-    //   If either neighbor is SOLID, the face velocity should not allow flow into the solid.
+    // SOLID je samo vanjski okvir ćelija -> nule samo uz rub.
+    // u-lica uz zidove: stupci 0, 1, NX-1, NX
     for (int j = 0; j < NY; ++j) {
-        for (int i = 0; i <= NX; ++i) {
-            // Left or right neighbor is SOLID → zero normal velocity
-            bool leftSolid  = (i > 0)  ? (grid.cellType[grid.cellIndex(i - 1, j)] == CellType::SOLID) : true;
-            bool rightSolid = (i < NX) ? (grid.cellType[grid.cellIndex(i, j)]     == CellType::SOLID) : true;
-            if (leftSolid || rightSolid) {
-                grid.u[grid.uIndex(i, j)] = 0.0f;
-            }
-        }
+        grid.u[grid.uIndex(0, j)]      = 0.0f;
+        grid.u[grid.uIndex(1, j)]      = 0.0f;
+        grid.u[grid.uIndex(NX - 1, j)] = 0.0f;
+        grid.u[grid.uIndex(NX, j)]     = 0.0f;
+    }
+    // v-lica uz zidove: redovi 0, 1, NY-1, NY
+    for (int i = 0; i < NX; ++i) {
+        grid.v[grid.vIndex(i, 0)]      = 0.0f;
+        grid.v[grid.vIndex(i, 1)]      = 0.0f;
+        grid.v[grid.vIndex(i, NY - 1)] = 0.0f;
+        grid.v[grid.vIndex(i, NY)]     = 0.0f;
     }
 
-    // For v-faces: v[i,j] is between cell (i,j-1) and (i,j).
-    for (int j = 0; j <= NY; ++j) {
-        for (int i = 0; i < NX; ++i) {
-            bool belowSolid = (j > 0)  ? (grid.cellType[grid.cellIndex(i, j - 1)] == CellType::SOLID) : true;
-            bool aboveSolid = (j < NY) ? (grid.cellType[grid.cellIndex(i, j)]     == CellType::SOLID) : true;
-            if (belowSolid || aboveSolid) {
-                grid.v[grid.vIndex(i, j)] = 0.0f;
-            }
-        }
-    }
-
-    // Tangencijalne brzine uz zidove (free-slip)
+    // Tangencijalne brzine uz zidove (free-slip) - nepromijenjeno
     for (int i = 1; i < NX; ++i) {
-        grid.u[grid.uIndex(i, 0)] =
-            grid.u[grid.uIndex(i, 1)];
-
-        grid.u[grid.uIndex(i, NY - 1)] =
-            grid.u[grid.uIndex(i, NY - 2)];
+        grid.u[grid.uIndex(i, 0)]      = grid.u[grid.uIndex(i, 1)];
+        grid.u[grid.uIndex(i, NY - 1)] = grid.u[grid.uIndex(i, NY - 2)];
     }
-
     for (int j = 1; j < NY; ++j) {
-        grid.v[grid.vIndex(0, j)] =
-            grid.v[grid.vIndex(1, j)];
-
-        grid.v[grid.vIndex(NX - 1, j)] =
-            grid.v[grid.vIndex(NX - 2, j)];
+        grid.v[grid.vIndex(0, j)]      = grid.v[grid.vIndex(1, j)];
+        grid.v[grid.vIndex(NX - 1, j)] = grid.v[grid.vIndex(NX - 2, j)];
     }
 }
 
@@ -548,16 +517,9 @@ void FLIPSimulator::applyBoundaryConditions() {
 // ===========================================================================
 
 void FLIPSimulator::solvePressure(float dt) {
-    // Compute divergence before projection (for reporting)
-    pressureSolver.computeDivergence(grid);
-    divBeforeProjection = pressureSolver.computeMaxDivergence(grid);
-
-    // Solve pressure and correct velocities
-    pressureSolver.solve(grid, dt);
-
-    // Compute divergence after projection (for reporting)
-    pressureSolver.computeDivergence(grid);
-    divAfterProjection = pressureSolver.computeMaxDivergence(grid);
+    pressureSolver.solve(grid, dt);   // interno računa divergenciju prije projekcije
+    if (collectDiagnostics)
+        divBeforeProjection = pressureSolver.computeMaxDivergence(grid);
 }
 
 // ============================================================================
