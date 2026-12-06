@@ -532,8 +532,13 @@ void FLIPSimulator::gridToParticle() {
     const float* const v     = grid.v.data();
     const float* const uPrev = grid.uPrev.data();
     const float* const vPrev = grid.vPrev.data();
+    const int numParticles = static_cast<int>(particles.size());
 
-    for (auto& p : particles) {
+    // Svaka cestica cita mrezu, a pise samo svoju brzinu: nema race conditiona.
+    #pragma omp parallel for schedule(static)
+    for (int i = 0; i < numParticles; ++i) {
+        Particle& p = particles[i];
+
         // 2 stencila po cestici umjesto 4 punih interpolacija
         const Stencil su = makeUStencil(grid, p.x, p.y);
         const Stencil sv = makeVStencil(grid, p.x, p.y);
