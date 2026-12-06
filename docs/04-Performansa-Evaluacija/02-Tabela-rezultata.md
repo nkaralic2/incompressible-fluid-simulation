@@ -41,6 +41,9 @@ Ubrzanje se računa samo između mjerenja **na istom računaru** (R1 do R4, vidi
 | main nakon PR #14 i #15 (bez OpenMP-a) | `main` / `f0db1ee` | R1 | 1 | 1.386 | 277.147 | 3.34x | identicni v0 | Nova osnova nakon spajanja gridToParticle i solver popravke; razlika prema 282.554 je u granicama suma |
 | v2-omp-transfer-solver | `main` / `f0db1ee` | R1 | 1 | 1.461 | 292.290 | 3.17x | identicni v0 | OpenMP build s 1 niti; 0.95x u odnosu na obican build (1.386 ms/korak). Prije popravke solvera bio je 0.73x |
 | v2-omp-transfer-solver | `main` / `f0db1ee` | R1 | 4 | 4.496 | 899.204 | 1.03x | identicni v0 | 0.31x u odnosu na obican build; pressure solve s vise niti i dalje sporiji, uzrok nije utvrdjen |
+| v2-omp-advekcija | `4ee838f` | R1 | 1 | 1.463 | 292.500 | 3.17x | identicni v0 | Advekcija: parallel for po cesticama; faza Advection+Coll 157.9 ms |
+| v2-omp-advekcija | `4ee838f` | R1 | 2 | 2.688 | 537.661 | 1.72x | identicni v0 | Advection+Coll 97.2 ms (1.62x); ukupno sporije zbog pressure solvera |
+| v2-omp-advekcija | `4ee838f` | R1 | 4 | 3.947 | 789.386 | 1.17x | identicni v0 | Advection+Coll 66.7 ms (2.37x; ukljucuje sekvencijalni handleCollisions); ukupno sporije zbog pressure solvera |
 | v1-pressure | | | | | | | | |
 | v2-transfer | | | | | | | | |
 | v3-advection | | | | | | | | |
@@ -241,3 +244,7 @@ Osobi C je polazna tačka `v1-sequential`. U advekciji prvo treba izdvojiti tro�
 uProf je snimao kopije izvršnih fajlova bez debug simbola jer izvoz detaljnog izvještaja na ovoj instalaciji ima problem s ugrađenim GNU simbolima. Za svih šest kopija potvrđeno je da je `.text` identičan izvornom buildu. Imena su dobijena iz adresa i simbola izvornog izvršnog fajla. Snimanja su rađena bez call stacka, pa udjeli predstavljaju direktno pripisane uzorke. Iz izvezenih CSV izvještaja uklonjene su lokalne putanje sesija.
 
 ![Poređenje uProf rezultata za v0-naive i v1-sequential](profili/dan-4-v1/poredjenje-hotspots.png)
+
+Napomena uz Dan 5 (Osoba B): particleToGrid je isproban na oba nacina iz plana i ostaje sekvencijalan. Kopija mreze po niti: 64.1 ms (2 niti), 74.9 ms (4 niti). omp atomic: 118.4 ms (1 nit), 128.6 ms (2 niti), 130.2 ms (4 niti), naspram oko 55 ms sekvencijalno. Obje varijante mijenjaju kontrolni broj s 2 i 4 niti (atomic: 401.43 i 404.00, kopija: 372.5 i 447.4 umjesto 507.133684) zbog redoslijeda sabiranja.
+
+Eksperiment (lokalno, nije u mainu): kad je pressure solver sekvencijalan, a ostale faze paralelne, ukupno vrijeme je 306.1 ms (1 nit), 233.5 ms (2 niti) i 220.4 ms (4 niti), kontrolni broj 507.133684. To je oko 1.26x brze od obicnog sekvencijalnog builda (277.147 ms). Pressure solver s vise niti trenutno ponistava ubrzanje ostalih faza, uzrok nije utvrdjen.
