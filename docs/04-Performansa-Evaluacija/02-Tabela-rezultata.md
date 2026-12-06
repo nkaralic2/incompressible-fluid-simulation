@@ -35,10 +35,15 @@ Ubrzanje se računa samo između mjerenja **na istom računaru** (R1 do R4, vidi
 | v0-naive | `v0-naive` / `a1865ad` | R1 | 1 | 4.630 | 926.043 | 1.00x | referentni | Početna sekvencijalna verzija, zamrznuta |
 | v0-naive | `v0-naive` / `a1865ad` | R2 | 1 | 8.666 | 1733.104 | 1.00x | referentni | Početna verzija, bazno mjerenje za Dan 4 na R2 |
 | v1-sequential | `v1-sequential` / `0f63305` | R2 | 1 | 2.707 | 541.440 | 3.20x | identični v0 | Jacobi V2, optimizovani FLIP transferi i ponovna upotreba bafera |
+| main bez OpenMP-a | `main` / `31941d3` | R1 | 1 | 1.413 | 282.554 | 3.28x | identicni v0 | Osnova prije OpenMP u transferima, izmjereno na R1 |
+| omp-g2p | `06ec5e6` (PR) | R1 | 1 | 1.947 | 389.350 | 2.38x | identicni v0 | gridToParticle: parallel for po cesticama, bez race conditiona (build s USE_OPENMP=ON) |
+| omp-g2p | `06ec5e6` (PR) | R1 | 4 | 4.335 | 867.068 | 1.07x | identicni v0 | isto; ukupno sporije jer OpenMP u solveru s vise niti usporava |
 | v1-pressure | | | | | | | | |
 | v2-transfer | | | | | | | | |
 | v3-advection | | | | | | | | |
 | v4-openmp | | | | | | | | |
+
+**Napomena uz R1 redove (Dan 5, Osoba B):** faza Grid-to-Particle: 33.2 ms (1 nit) -> 18.7 ms (4 niti), 1.7x. Ukupno vrijeme s vise niti je sporije jer pressure solve pri 4 niti trosi 740 ms naspram 130 ms s jednom niti (--timed). Isprobano i odbaceno: particleToGrid s kopijom mreze po niti (54.3 ms sekvencijalno, 64.1 ms s 2 niti, 74.9 ms s 4 niti, uz promijenjene kontrolne brojeve s 2 i 4 niti, zbog redoslijeda sabiranja).
 
 Svaki novi red: jedan git tag, jedna promjena, jedno mjerenje.
 
