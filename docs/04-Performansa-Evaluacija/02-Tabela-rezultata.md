@@ -36,8 +36,8 @@ Ubrzanje se računa samo između mjerenja **na istom računaru** (R1 do R4, vidi
 | v0-naive | `v0-naive` / `a1865ad` | R2 | 1 | 8.666 | 1733.104 | 1.00x | referentni | Početna verzija, bazno mjerenje za Dan 4 na R2 |
 | v1-sequential | `v1-sequential` / `0f63305` | R2 | 1 | 2.707 | 541.440 | 3.20x | identični v0 | Jacobi V2, optimizovani FLIP transferi i ponovna upotreba bafera |
 | main bez OpenMP-a | `main` / `31941d3` | R1 | 1 | 1.413 | 282.554 | 3.28x | identicni v0 | Osnova prije OpenMP u transferima, izmjereno na R1 |
-| omp-g2p | `06ec5e6` (PR) | R1 | 1 | 1.947 | 389.350 | 2.38x | identicni v0 | gridToParticle: parallel for po cesticama, bez race conditiona (build s USE_OPENMP=ON) |
-| omp-g2p | `06ec5e6` (PR) | R1 | 4 | 4.335 | 867.068 | 1.07x | identicni v0 | isto; ukupno sporije jer OpenMP u solveru s vise niti usporava |
+| v2-omp-transfer | `06ec5e6` (PR) | R1 | 1 | 1.947 | 389.350 | 2.38x | identicni v0 | gridToParticle: parallel for po cesticama, bez race conditiona (build s USE_OPENMP=ON). Ubrzana je samo faza Grid-to-Particle; ukupno vrijeme je 0.73x u odnosu na main bez OpenMP-a (1.413 ms/korak), tj. sporije |
+| v2-omp-transfer | `06ec5e6` (PR) | R1 | 4 | 4.335 | 867.068 | 1.07x | identicni v0 | isto; ukupno 0.33x u odnosu na main bez OpenMP-a, sporije jer pressure solver s vise niti usporava |
 | v1-pressure | | | | | | | | |
 | v2-transfer | | | | | | | | |
 | v3-advection | | | | | | | | |
