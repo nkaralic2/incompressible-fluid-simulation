@@ -582,8 +582,12 @@ void FLIPSimulator::updateParticlePositions(float dt) {
 
     const float* const u = grid.u.data();
     const float* const v = grid.v.data();
+    const int numParticles = static_cast<int>(particles.size());
 
-    for (auto& p : particles) {
+    // Svaka cestica cita mrezu, a pise samo sebe: nema race conditiona.
+    #pragma omp parallel for schedule(static)
+    for (int k = 0; k < numParticles; ++k) {
+        Particle& p = particles[k];
         const float maxSpeed = std::max(std::fabs(p.vx), std::fabs(p.vy));
         const int substeps = std::max(1, static_cast<int>(std::ceil(maxSpeed * dt / halfDx)));
         const float subDt = dt / static_cast<float>(substeps);
