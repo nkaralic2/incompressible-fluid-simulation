@@ -119,46 +119,72 @@ void PressureSolver::solve(Grid& grid, float dt) const {
         }
     }
 
-    float* pOld = grid.pressureOld.data();
-    float* pNew = grid.pressureNew.data();
+    float* pA = grid.pressureOld.data();
+    float* pB = grid.pressureNew.data();
     const int count = static_cast<int>(fluidIdx.size());
 
-    for (int iter = 0; iter < maxIterations; ++iter) {
-        #pragma omp parallel for schedule(static)
-        for (int k = 0; k < count; ++k) {
-            int idx = fluidIdx[k];
-            float sumP = pOld[idx - 1] + pOld[idx + 1] + pOld[idx - NX] + pOld[idx + NX];
-            pNew[idx] = (sumP - rhs[k]) / nNb[k];
-        }
+    // Podaci dijeljeni medju nitima (pisu se samo u omp single ili reduction)
+    float maxDelta = 0.0f, maxP = 0.0f, maxRes = 0.0f, maxRhs = 0.0f;
+    bool done = false;
+    int itersDone = 0;
 
-        bool doCheck = ((iter + 1) % checkEvery == 0) || (iter + 1 == maxIterations);
-        bool converged = false;
+    // Jedna parallel regija za cijelo rjesavanje: niti se pokrecu jednom, ne u svakoj iteraciji
+    #pragma omp parallel
+    {
+        // Svaka nit ima svoje lokalne pokazivace i svaka radi isti swap,
+        // pa su svi uvijek uskladjeni
+        float* pOld = pA;
+        float* pNew = pB;
 
-        if (doCheck) {
-            float maxDelta = 0.0f, maxP = 0.0f, maxRes = 0.0f, maxRhs = 0.0f;
-            #pragma omp parallel for schedule(static) reduction(max:maxDelta,maxP,maxRes,maxRhs)
+        for (int iter = 0; iter < maxIterations; ++iter) {
+            #pragma omp for schedule(static)
             for (int k = 0; k < count; ++k) {
                 int idx = fluidIdx[k];
-                float p = pNew[idx];
-                float nb = pNew[idx - 1] + pNew[idx + 1] + pNew[idx - NX] + pNew[idx + NX];
-                maxDelta = std::max(maxDelta, std::fabs(p - pOld[idx]));
-                maxP = std::max(maxP, std::fabs(p));
-                maxRes = std::max(maxRes, std::fabs(nb - nNb[k] * p - rhs[k]));
-                maxRhs = std::max(maxRhs, std::fabs(rhs[k]));
-            }
-            lastPressureDelta = maxDelta;
-            lastResidual = maxRes;
-            residualRatio = initialResidual > 0.0f ? lastResidual / initialResidual : 0.0f;
-            converged = maxDelta <= tolerance * std::max(1.0f, maxP) &&
-                        maxRes <= tolerance * std::max(1.0f, maxRhs);
-        }
+                float sumP = pOld[idx - 1] + pOld[idx + 1] + pOld[idx - NX] + pOld[idx + NX];
+                pNew[idx] = (sumP - rhs[k]) / nNb[k];
+            }   // implicitna barijera
 
-        std::swap(pOld, pNew);
-        lastIterations = iter + 1;
-        if (converged) break;
+            const bool doCheck = ((iter + 1) % checkEvery == 0) || (iter + 1 == maxIterations);
+
+            if (doCheck) {
+                #pragma omp single
+                {
+                    maxDelta = 0.0f; maxP = 0.0f; maxRes = 0.0f; maxRhs = 0.0f;
+                }   // barijera: reset je gotov prije redukcije
+
+                #pragma omp for schedule(static) reduction(max:maxDelta,maxP,maxRes,maxRhs)
+                for (int k = 0; k < count; ++k) {
+                    int idx = fluidIdx[k];
+                    float p = pNew[idx];
+                    float nb = pNew[idx - 1] + pNew[idx + 1] + pNew[idx - NX] + pNew[idx + NX];
+                    maxDelta = std::max(maxDelta, std::fabs(p - pOld[idx]));
+                    maxP = std::max(maxP, std::fabs(p));
+                    maxRes = std::max(maxRes, std::fabs(nb - nNb[k] * p - rhs[k]));
+                    maxRhs = std::max(maxRhs, std::fabs(rhs[k]));
+                }   // barijera: redukcija je gotova
+
+                #pragma omp single
+                {
+                    lastPressureDelta = maxDelta;
+                    lastResidual = maxRes;
+                    residualRatio = initialResidual > 0.0f ? lastResidual / initialResidual : 0.0f;
+                    done = maxDelta <= tolerance * std::max(1.0f, maxP) &&
+                           maxRes <= tolerance * std::max(1.0f, maxRhs);
+                    itersDone = iter + 1;
+                }   // barijera: sve niti vide isti 'done'
+            }
+
+            std::swap(pOld, pNew);
+            if (doCheck && done) break;   // sve niti izlaze u istoj iteraciji
+        }
     }
 
-    std::copy(pOld, pOld + grid.pressure.size(), grid.pressure.begin());
+    // Zadnja iteracija je uvijek provjera, pa je itersDone tacan broj iteracija.
+    // Nakon n swapova najnoviji rezultat je u pB ako je n neparan, inace u pA.
+    if (itersDone > 0) lastIterations = itersDone;
+    float* pResult = (itersDone % 2 == 1) ? pB : pA;
+
+    std::copy(pResult, pResult + grid.pressure.size(), grid.pressure.begin());
     applyPressureGradient(grid, dt);
 }
 
