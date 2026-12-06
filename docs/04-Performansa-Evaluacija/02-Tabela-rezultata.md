@@ -38,6 +38,9 @@ Ubrzanje se računa samo između mjerenja **na istom računaru** (R1 do R4, vidi
 | main bez OpenMP-a | `main` / `31941d3` | R1 | 1 | 1.413 | 282.554 | 3.28x | identicni v0 | Osnova prije OpenMP u transferima, izmjereno na R1 |
 | v2-omp-transfer | `06ec5e6` (PR) | R1 | 1 | 1.947 | 389.350 | 2.38x | identicni v0 | gridToParticle: parallel for po cesticama, bez race conditiona (build s USE_OPENMP=ON). Ubrzana je samo faza Grid-to-Particle; ukupno vrijeme je 0.73x u odnosu na main bez OpenMP-a (1.413 ms/korak), tj. sporije |
 | v2-omp-transfer | `06ec5e6` (PR) | R1 | 4 | 4.335 | 867.068 | 1.07x | identicni v0 | isto; ukupno 0.33x u odnosu na main bez OpenMP-a, sporije jer pressure solver s vise niti usporava |
+| main nakon PR #14 i #15 (bez OpenMP-a) | `main` / `f0db1ee` | R1 | 1 | 1.386 | 277.147 | 3.34x | identicni v0 | Nova osnova nakon spajanja gridToParticle i solver popravke; razlika prema 282.554 je u granicama suma |
+| v2-omp-transfer-solver | `main` / `f0db1ee` | R1 | 1 | 1.461 | 292.290 | 3.17x | identicni v0 | OpenMP build s 1 niti; 0.95x u odnosu na obican build (1.386 ms/korak). Prije popravke solvera bio je 0.73x |
+| v2-omp-transfer-solver | `main` / `f0db1ee` | R1 | 4 | 4.496 | 899.204 | 1.03x | identicni v0 | 0.31x u odnosu na obican build; pressure solve s vise niti i dalje sporiji, uzrok nije utvrdjen |
 | v1-pressure | | | | | | | | |
 | v2-transfer | | | | | | | | |
 | v3-advection | | | | | | | | |
