@@ -230,12 +230,32 @@ bool testParticleDistribution(const SimConfig& cfg) {
     const double weightTolerance = initialCount * 1.0e-5;
     const bool weightsPreserved = std::fabs(totalWeight(sim.grid.uWeight) - initialCount) <= weightTolerance &&
                                   std::fabs(totalWeight(sim.grid.vWeight) - initialCount) <= weightTolerance;
-    bool passed = finite && initialCount == static_cast<int>(sim.particles.size()) &&
-                  final[0] > 0.0 && weightsPreserved;
-    std::cout << "  Weight conserved in both grid transfers: " << (weightsPreserved ? "PASS" : "FAIL") << std::endl;
+    const bool damBreakValid = finite && initialCount == static_cast<int>(sim.particles.size()) &&
+                               final[0] > 0.0 && weightsPreserved;
+
+    // With gravity disabled, the initial fluid at rest must keep its distribution.
+    testCfg.gravity = 0.0f;
+    FLIPSimulator atRest(testCfg);
+    atRest.initialize();
+    const auto originalParticles = atRest.particles;
+    for (int step = 0; step < 10; ++step) {
+        atRest.step(testCfg.dt);
+    }
+    const bool remainsAtRest = atRest.particles.size() == originalParticles.size() &&
+        std::equal(atRest.particles.begin(), atRest.particles.end(), originalParticles.begin(),
+            [](const Particle& actual, const Particle& original) {
+                constexpr float tolerance = 1.0e-6f;
+                return std::fabs(actual.x - original.x) <= tolerance &&
+                       std::fabs(actual.y - original.y) <= tolerance &&
+                       std::fabs(actual.vx) <= tolerance && std::fabs(actual.vy) <= tolerance;
+            });
+    std::cout << "  P2G weight conserved for both velocity components: "
+              << (weightsPreserved ? "PASS" : "FAIL") << std::endl;
     std::cout << "  Particle count and occupancy remain valid: "
-              << (passed ? "PASS" : "FAIL") << std::endl;
-    return passed;
+              << (damBreakValid ? "PASS" : "FAIL") << std::endl;
+    std::cout << "  Fluid at rest preserves particle positions and zero velocities: "
+              << (remainsAtRest ? "PASS" : "FAIL") << std::endl;
+    return damBreakValid && remainsAtRest;
 }
 
 bool testResolutionStability(const SimConfig& cfg) {
