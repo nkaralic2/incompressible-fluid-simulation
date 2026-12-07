@@ -232,6 +232,8 @@ ReferenceResult runReferenceBenchmark(const std::string& version, int repeats) {
     for (int run = 0; run < repeats; ++run) {
         FLIPSimulator sim(cfg);
         sim.initialize();
+        // Diagnostics do not affect the benchmark control values.
+        sim.collectDiagnostics = false;
 
         // Only the stepping loop is timed: no initialization, no drawing, no I/O.
         const auto start = Benchmark::now();

@@ -40,6 +40,7 @@
 Benchmark runBenchmarked(SimConfig& cfg) {
     FLIPSimulator sim(cfg);
     sim.initialize();
+    sim.collectDiagnostics = false;
 
     Benchmark bench;
     bench.gridNX = cfg.gridNX;
@@ -100,9 +101,7 @@ Benchmark runBenchmarked(SimConfig& cfg) {
         // Progress (don't print too often for benchmarks)
         if ((s + 1) % 100 == 0 || s == 0 || s == cfg.numSteps - 1) {
             std::cout << "[Step " << (s + 1) << "/" << cfg.numSteps
-                      << "] divBefore=" << std::scientific << sim.divBeforeProjection
-                      << "  divAfter=" << sim.divAfterProjection
-                      << std::fixed << std::endl;
+                      << "]" << std::endl;
         }
     }
 

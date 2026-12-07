@@ -35,6 +35,41 @@
 #include <iostream>
 #include <iomanip>
 
+#ifdef _OPENMP
+#include <omp.h>
+#endif
+
+namespace {
+
+#ifdef _OPENMP
+constexpr std::size_t kMinParallelGridCells = 262144;
+// Jacobi synchronizes after every iteration, so it needs a larger active set.
+constexpr int kMinParallelPressureCells = 65536;
+#endif
+
+bool shouldParallelizeGrid(int nx, int ny) {
+#ifdef _OPENMP
+    return static_cast<std::size_t>(nx) * static_cast<std::size_t>(ny) >=
+               kMinParallelGridCells &&
+           omp_get_max_threads() > 1;
+#else
+    (void)nx;
+    (void)ny;
+    return false;
+#endif
+}
+
+bool shouldParallelizePressure(int activeCells) {
+#ifdef _OPENMP
+    return activeCells >= kMinParallelPressureCells && omp_get_max_threads() > 1;
+#else
+    (void)activeCells;
+    return false;
+#endif
+}
+
+}
+
 PressureSolver::PressureSolver()
         : maxIterations(100), density(1000.0f), tolerance(1.0e-4f),
                 lastIterations(0), lastResidual(0.0f), lastPressureDelta(0.0f),
@@ -72,8 +107,7 @@ void PressureSolver::computeDivergence(Grid& grid) const {
         if (NX > 1) divergenceField[j * NX + NX - 1] = 0.0f;
     }
 
-    #pragma omp parallel for schedule(static)
-    for (int j = 1; j < NY - 1; ++j) {
+    auto computeRow = [&](int j) {
         const int cellRow = j * NX;
         const int uRow = j * (NX + 1);
         const int vRow = j * NX;
@@ -93,6 +127,17 @@ void PressureSolver::computeDivergence(Grid& grid) const {
             const float fluidMask =
                 static_cast<float>(cellTypes[idx] == CellType::FLUID);
             divergenceField[idx] *= fluidMask;
+        }
+    };
+
+    if (shouldParallelizeGrid(NX, NY)) {
+        #pragma omp parallel for schedule(static)
+        for (int j = 1; j < NY - 1; ++j) {
+            computeRow(j);
+        }
+    } else {
+        for (int j = 1; j < NY - 1; ++j) {
+            computeRow(j);
         }
     }
 }
@@ -150,31 +195,72 @@ void PressureSolver::solve(Grid& grid, float dt) const {
     bool done = false;
     int itersDone = 0;
 
-    // Jedna parallel regija za cijelo rjesavanje: niti se pokrecu jednom, ne u svakoj iteraciji
-    #pragma omp parallel
-    {
-        // Svaka nit ima svoje lokalne pokazivace i svaka radi isti swap,
-        // pa su svi uvijek uskladjeni
+    if (shouldParallelizePressure(count)) {
+        // Keep one team for all Jacobi iterations to amortize team startup.
+        #pragma omp parallel
+        {
+            float* pOld = pA;
+            float* pNew = pB;
+
+            for (int iter = 0; iter < maxIterations; ++iter) {
+                #pragma omp for simd schedule(static)
+                for (int k = 0; k < count; ++k) {
+                    int idx = fluidIdx[k];
+                    float sumP = pOld[idx - 1] + pOld[idx + 1] + pOld[idx - NX] + pOld[idx + NX];
+                    pNew[idx] = (sumP - rhs[k]) / nNb[k];
+                }   // implicitna barijera
+
+                const bool doCheck = ((iter + 1) % checkEvery == 0) || (iter + 1 == maxIterations);
+
+                if (doCheck) {
+                    #pragma omp single
+                    {
+                        maxDelta = 0.0f; maxP = 0.0f; maxRes = 0.0f; maxRhs = 0.0f;
+                    }   // barijera: reset je gotov prije redukcije
+
+                    #pragma omp for simd schedule(static) reduction(max:maxDelta,maxP,maxRes,maxRhs)
+                    for (int k = 0; k < count; ++k) {
+                        int idx = fluidIdx[k];
+                        float p = pNew[idx];
+                        float nb = pNew[idx - 1] + pNew[idx + 1] + pNew[idx - NX] + pNew[idx + NX];
+                        maxDelta = std::max(maxDelta, std::fabs(p - pOld[idx]));
+                        maxP = std::max(maxP, std::fabs(p));
+                        maxRes = std::max(maxRes, std::fabs(nb - nNb[k] * p - rhs[k]));
+                        maxRhs = std::max(maxRhs, std::fabs(rhs[k]));
+                    }   // barijera: redukcija je gotova
+
+                    #pragma omp single
+                    {
+                        lastPressureDelta = maxDelta;
+                        lastResidual = maxRes;
+                        residualRatio = initialResidual > 0.0f ? lastResidual / initialResidual : 0.0f;
+                        done = maxDelta <= tolerance * std::max(1.0f, maxP) &&
+                               maxRes <= tolerance * std::max(1.0f, maxRhs);
+                        itersDone = iter + 1;
+                    }   // barijera: sve niti vide isti 'done'
+                }
+
+                std::swap(pOld, pNew);
+                if (doCheck && done) break;   // sve niti izlaze u istoj iteraciji
+            }
+        }
+    } else {
         float* pOld = pA;
         float* pNew = pB;
 
         for (int iter = 0; iter < maxIterations; ++iter) {
-            #pragma omp for simd schedule(static)
+            #pragma omp simd
             for (int k = 0; k < count; ++k) {
                 int idx = fluidIdx[k];
                 float sumP = pOld[idx - 1] + pOld[idx + 1] + pOld[idx - NX] + pOld[idx + NX];
                 pNew[idx] = (sumP - rhs[k]) / nNb[k];
-            }   // implicitna barijera
+            }
 
             const bool doCheck = ((iter + 1) % checkEvery == 0) || (iter + 1 == maxIterations);
 
             if (doCheck) {
-                #pragma omp single
-                {
-                    maxDelta = 0.0f; maxP = 0.0f; maxRes = 0.0f; maxRhs = 0.0f;
-                }   // barijera: reset je gotov prije redukcije
-
-                #pragma omp for simd schedule(static) reduction(max:maxDelta,maxP,maxRes,maxRhs)
+                maxDelta = 0.0f; maxP = 0.0f; maxRes = 0.0f; maxRhs = 0.0f;
+                #pragma omp simd reduction(max:maxDelta,maxP,maxRes,maxRhs)
                 for (int k = 0; k < count; ++k) {
                     int idx = fluidIdx[k];
                     float p = pNew[idx];
@@ -183,17 +269,14 @@ void PressureSolver::solve(Grid& grid, float dt) const {
                     maxP = std::max(maxP, std::fabs(p));
                     maxRes = std::max(maxRes, std::fabs(nb - nNb[k] * p - rhs[k]));
                     maxRhs = std::max(maxRhs, std::fabs(rhs[k]));
-                }   // barijera: redukcija je gotova
+                }
 
-                #pragma omp single
-                {
-                    lastPressureDelta = maxDelta;
-                    lastResidual = maxRes;
-                    residualRatio = initialResidual > 0.0f ? lastResidual / initialResidual : 0.0f;
-                    done = maxDelta <= tolerance * std::max(1.0f, maxP) &&
-                           maxRes <= tolerance * std::max(1.0f, maxRhs);
-                    itersDone = iter + 1;
-                }   // barijera: sve niti vide isti 'done'
+                lastPressureDelta = maxDelta;
+                lastResidual = maxRes;
+                residualRatio = initialResidual > 0.0f ? lastResidual / initialResidual : 0.0f;
+                done = maxDelta <= tolerance * std::max(1.0f, maxP) &&
+                       maxRes <= tolerance * std::max(1.0f, maxRhs);
+                itersDone = iter + 1;
             }
 
             std::swap(pOld, pNew);
@@ -270,8 +353,7 @@ void PressureSolver::applyPressureGradient(Grid& grid, float dt) const {
         }
     }
 
-    #pragma omp parallel for schedule(static)
-    for (int j = 2; j < NY - 2; ++j) {
+    auto correctURow = [&](int j) {
         const int cellRow = j * NX;
         const int uRow = j * (NX + 1);
         #pragma omp simd
@@ -290,6 +372,17 @@ void PressureSolver::applyPressureGradient(Grid& grid, float dt) const {
             uVelocity[face] = uVelocity[face] -
                 correction * static_cast<float>(update);
         }
+    };
+
+    if (shouldParallelizeGrid(NX, NY)) {
+        #pragma omp parallel for schedule(static)
+        for (int j = 2; j < NY - 2; ++j) {
+            correctURow(j);
+        }
+    } else {
+        for (int j = 2; j < NY - 2; ++j) {
+            correctURow(j);
+        }
     }
 
     for (int i = 1; i < NX - 1; ++i) {
@@ -301,8 +394,7 @@ void PressureSolver::applyPressureGradient(Grid& grid, float dt) const {
         if (NX > 3) correctVFace(NX - 2, j);
     }
 
-    #pragma omp parallel for schedule(static)
-    for (int j = 2; j < NY - 1; ++j) {
+    auto correctVRow = [&](int j) {
         const int cellBelowRow = (j - 1) * NX;
         const int cellAboveRow = j * NX;
         const int vRow = j * NX;
@@ -322,6 +414,17 @@ void PressureSolver::applyPressureGradient(Grid& grid, float dt) const {
             vVelocity[face] = vVelocity[face] -
                 correction * static_cast<float>(update);
         }
+    };
+
+    if (shouldParallelizeGrid(NX, NY)) {
+        #pragma omp parallel for schedule(static)
+        for (int j = 2; j < NY - 1; ++j) {
+            correctVRow(j);
+        }
+    } else {
+        for (int j = 2; j < NY - 1; ++j) {
+            correctVRow(j);
+        }
     }
 }
 
@@ -334,10 +437,17 @@ float PressureSolver::computeMaxDivergence(const Grid& grid) const {
     int NX = grid.NX;
     int NY = grid.NY;
 
-    #pragma omp parallel for simd collapse(2) schedule(static) reduction(max:maxDiv)
-    for (int j = 0; j < NY; ++j) {
-        for (int i = 0; i < NX; ++i) {
-            int idx = grid.cellIndex(i, j);
+    if (shouldParallelizeGrid(NX, NY)) {
+        #pragma omp parallel for simd schedule(static) reduction(max:maxDiv)
+        for (int idx = 0; idx < NX * NY; ++idx) {
+            if (grid.cellType[idx] == CellType::FLUID) {
+                float d = std::fabs(grid.divergence[idx]);
+                if (d > maxDiv) maxDiv = d;
+            }
+        }
+    } else {
+        #pragma omp simd reduction(max:maxDiv)
+        for (int idx = 0; idx < NX * NY; ++idx) {
             if (grid.cellType[idx] == CellType::FLUID) {
                 float d = std::fabs(grid.divergence[idx]);
                 if (d > maxDiv) maxDiv = d;
@@ -353,10 +463,17 @@ float PressureSolver::computeAvgDivergence(const Grid& grid) const {
     int NX = grid.NX;
     int NY = grid.NY;
 
-    #pragma omp parallel for simd collapse(2) schedule(static) reduction(+:sumDiv,count)
-    for (int j = 0; j < NY; ++j) {
-        for (int i = 0; i < NX; ++i) {
-            int idx = grid.cellIndex(i, j);
+    if (shouldParallelizeGrid(NX, NY)) {
+        #pragma omp parallel for simd schedule(static) reduction(+:sumDiv,count)
+        for (int idx = 0; idx < NX * NY; ++idx) {
+            if (grid.cellType[idx] == CellType::FLUID) {
+                sumDiv += std::fabs(grid.divergence[idx]);
+                count++;
+            }
+        }
+    } else {
+        #pragma omp simd reduction(+:sumDiv,count)
+        for (int idx = 0; idx < NX * NY; ++idx) {
             if (grid.cellType[idx] == CellType::FLUID) {
                 sumDiv += std::fabs(grid.divergence[idx]);
                 count++;

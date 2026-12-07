@@ -16,7 +16,7 @@
 - SFML real-time viewer sa smooth water renderingom
 - Python/Matplotlib alat za CSV analizu i animacije
 
-Serijska i OpenMP varijanta koriste iste izvorne fajlove. OpenMP direktive u simulaciji i solveru aktiviraju se opcijom `USE_OPENMP`; bez nje se petlje izvršavaju serijski. Rubne zone gravitacije, divergencije i pressure-gradient korekcije odvojene su od unutrašnjih petlji. `particleToGrid` ostaje serijski zbog scatter upisa u zajedničke grid ćelije. CUDA nije uključena.
+Serijska i OpenMP varijanta koriste iste izvorne fajlove. OpenMP direktive u simulaciji i solveru aktiviraju se opcijom `USE_OPENMP`; bez nje se petlje izvršavaju serijski. Male mreže i skupovi čestica automatski ostaju serijski kad trošak pokretanja niti nadmašuje korist, a Jacobi pressure solver se paralelizuje tek za dovoljno veliki broj aktivnih ćelija zbog barijere u svakoj iteraciji. G2P i advekcija paralelizovani su po česticama uz SIMD. Rubne zone gravitacije, divergencije i pressure-gradient korekcije odvojene su od unutrašnjih petlji. `particleToGrid` ostaje serijski zbog scatter upisa u zajedničke grid ćelije. Referentni i per-phase benchmark isključuju dijagnostičke redukcije iz mjerenog dijela. CUDA nije uključena.
 
 ## Struktura
 
