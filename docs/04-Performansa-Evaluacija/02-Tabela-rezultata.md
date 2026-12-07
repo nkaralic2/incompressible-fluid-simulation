@@ -248,3 +248,9 @@ uProf je snimao kopije izvršnih fajlova bez debug simbola jer izvoz detaljnog i
 Napomena uz Dan 5 (Osoba B): particleToGrid je isproban na oba nacina iz plana i ostaje sekvencijalan. Kopija mreze po niti: 64.1 ms (2 niti), 74.9 ms (4 niti). omp atomic: 118.4 ms (1 nit), 128.6 ms (2 niti), 130.2 ms (4 niti), naspram oko 55 ms sekvencijalno. Obje varijante mijenjaju kontrolni broj s 2 i 4 niti (atomic: 401.43 i 404.00, kopija: 372.5 i 447.4 umjesto 507.133684) zbog redoslijeda sabiranja.
 
 Eksperiment (lokalno, nije u mainu): kad je pressure solver sekvencijalan, a ostale faze paralelne, ukupno vrijeme je 306.1 ms (1 nit), 233.5 ms (2 niti) i 220.4 ms (4 niti), kontrolni broj 507.133684. To je oko 1.26x brze od obicnog sekvencijalnog builda (277.147 ms). Pressure solver s vise niti trenutno ponistava ubrzanje ostalih faza, uzrok nije utvrdjen.
+
+## Dan 5 — mjerenja za R2
+
+Sekvencijalni `v2` zasniva se na commitu `7cfe8bc`. Provjera potvrđuje iste kontrolne brojeve kao kod v0 i v1 te 16 identičnih CSV kadrova na dvije mreže. Za završni kod `5e29db4` izmjereni su sekvencijalni, SIMD, OpenMP i kombinovani buildovi pod jednakim uslovima.
+
+[Validacija v2, postavke builda i rezultati Dana 5](dan-5/README.md) · [Mjerni CSV za Ryzen 5 3500U](dan-5/R2-ryzen-3500u-mjerenja.csv)
