@@ -7,6 +7,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+configure_file(include/BenchmarkPaths.hpp.in BenchmarkPaths.hpp @ONLY)
 # ---------------------------------------------------------------------------
 # Build options
 # Sve optimizacijske opcije su ISKLJUCENE po zadanom, da svi clanovi tima
@@ -76,8 +77,13 @@ set(SIM_SOURCES
 # Main executable
 add_executable(fluid_sim
     src/main.cpp
+    src/SimulatorApp.cpp
+    src/BenchmarkRunner.cpp
+    src/BenchmarkComparison.cpp
+    tests/SimulatorTests.cpp
     ${SIM_SOURCES}
 )
+target_include_directories(fluid_sim PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 set(SIM_TARGETS fluid_sim)
 
 add_test(NAME fluid_sim_correctness COMMAND fluid_sim --test)

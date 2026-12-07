@@ -28,18 +28,20 @@ Završno skaliranje mjerilo se na R2. R1 ima ranija referentna mjerenja i uProf 
 
 ## Sva mjerenja jednom komandom
 
-Pokreni iz korijena Git repozitorija. Na Windowsu koristi UCRT64 kompajler i Ninja, te GCC OpenMP runtime iz paketa `mingw-w64-ucrt-x86_64-libgomp`.
+Izgradi simulator i pokreni iz korijena Git repozitorija. Na Windowsu koristi UCRT64 kompajler i Ninja, te GCC OpenMP runtime iz paketa `mingw-w64-ucrt-x86_64-libgomp`.
 
 ```powershell
 $env:Path = "C:/msys64/ucrt64/bin;" + $env:Path
-py -3 scripts/benchmark-modes.py --machine R2 --cpu "AMD Ryzen 5 3500U"
+./build/fluid_sim.exe --compare --machine R2 --cpu "AMD Ryzen 5 3500U" --sizes 64 128 256
 ```
 
-Na Linuxu pokreni istu skriptu s `python3` i oznakom i modelom svog računara. `--sizes 128` mjeri samo mrežu 128×128. Za ponovljeni prolaz dodaj `--output output/bench-R2-ponovljeno` jer izlazni direktorij treba biti nov. Ako je pripadajući UCRT64 `libgomp` raspakovan zasebno, `--openmp-root` prima direktorij koji sadrži njegove `bin` i `lib` poddirektorije.
+Na Linuxu koristi `./build/fluid_sim`. Bez `--sizes`, poređenje iz simulatora mjeri samo mrežu 128×128. Svaki poziv koristi novi `output/compare-…` direktorij, a opcija `--output` omogućava da zadaš svoju putanju. Ako je pripadajući UCRT64 `libgomp` raspakovan zasebno, `--openmp-root` prima direktorij koji sadrži njegove `bin` i `lib` poddirektorije.
+
+`src/main.cpp` samo pokreće aplikaciju. Opcije se biraju u `SimulatorApp.cpp`, a mjerenje po fazama i studija pritiska su u `BenchmarkRunner.cpp`. `--compare` iz C++ programa pokreće postojeću Python skriptu koja gradi četiri zasebna režima i sabira rezultate. Skriptu i dalje možeš pokrenuti direktno s `py -3 scripts/benchmark-modes.py` na Windowsu ili `python3 scripts/benchmark-modes.py` na Linuxu.
 
 Skripta gradi režime, pokreće testove i mjeri 64×64, 128×128 i 256×256. Referentni ulaz ima seed 42, 200 koraka, vremenski korak 1/60 s i najviše 100 Jacobi iteracija. Na 128×128 ima 13 137 čestica. OpenMP režimi koriste 1, 2, 4 i 8 niti uz `OMP_DYNAMIC=FALSE`. Mjeri se samo petlja simulacije, bez inicijalizacije, renderovanja, pisanja kadrova i dijagnostičkih redukcija. Redoslijed konfiguracija se mijenja između tri serije.
 
-- **`reference-all.csv`** u `output/bench-R2/` ima po jedan red za svaku seriju. Jedna serija sadrži pet ponavljanja i bilježi njihov medijan i raspon.
+- **`reference-all.csv`** u izlaznom direktoriju ima po jedan red za svaku seriju. Jedna serija sadrži pet ponavljanja i bilježi njihov medijan i raspon.
 - **`summary.csv`** sažima tri medijana po konfiguraciji. Ubrzanje prema sekvencijalnom režimu je `T_sekv / T_režim` za istu mrežu. Skaliranje unutar OpenMP režima je `T_1 / T_p`, a efikasnost `(T_1 / T_p) / p`.
 - **`ponavljanja.csv`** bilježi ukupno vrijeme i vrijeme po koraku svakog referentnog ponavljanja. Za isti red s oznakom ponavljanja fazna vremena dolaze iz zasebnog prolaza.
 - **`faze.csv`** sažima vrijeme po koraku i ubrzanje svake faze prema istoj fazi sekvencijalnog režima. Za svaku fazu računa se medijan ponavljanja po seriji, pa medijan tih serija.

@@ -21,13 +21,13 @@ Na Linuxu koristi iste dvije CMake naredbe i `./build/fluid_sim --test`. Za krat
 
 ## Mjerenja u terminalu
 
-Za demonstraciju na mreži 128×128 iz korijena projekta pokreni ovu komandu. Koristi oznaku i model računara na kojem mjeriš.
+Izgradi projekat prema prethodnim komandama, pa pokreni poređenje iz simulatora. Potrebni su Python 3 i GCC OpenMP runtime. Koristi oznaku i model računara na kojem mjeriš.
 
 ```powershell
-py -3 scripts/benchmark-modes.py --machine R2 --cpu "AMD Ryzen 5 3500U" --sizes 128 --output output/odbrana-128
+./build/fluid_sim.exe --compare --machine R2 --cpu "AMD Ryzen 5 3500U"
 ```
 
-Skripta gradi četiri režima bez SFML-a. U terminalu prikazuje **vrijeme svakog ponavljanja**, s medijanom i rasponom svake serije. Na kraju ispisuje zajedničku tabelu ukupnih vremena i zasebnu tabelu vremena po fazama simulacije. CSV-ove sprema u izlazni direktorij. [Postavke i opcije mjerenja](docs/metodologija.md#sva-mjerenja-jednom-komandom)
+`--compare` podrazumijevano mjeri mrežu 128×128 i pravi novi direktorij u `output/`. Pokreće četiri CMake režima bez SFML-a. U terminalu prikazuje **vrijeme svakog ponavljanja**, s medijanom i rasponom svake serije. Na kraju ispisuje tabelu ukupnih vremena i zasebnu tabelu vremena po fazama simulacije. `--compare --help` prikazuje opcije. [Postavke mjerenja](docs/metodologija.md#sva-mjerenja-jednom-komandom)
 
 ## SFML vizualizacija
 

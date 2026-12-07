@@ -1,0 +1,3 @@
+#pragma once
+
+inline constexpr char benchmarkSourceDirectory[] = R"fluid(@CMAKE_CURRENT_SOURCE_DIR@)fluid";
