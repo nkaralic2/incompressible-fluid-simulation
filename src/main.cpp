@@ -2,11 +2,12 @@
  * @file main.cpp
  * @brief Entry point for the PIC/FLIP incompressible fluid simulator.
  *
- * Supports four modes:
+ * Entry points include:
  *   1. Default simulation (dam-break, 128x128, 500 steps)
  *   2. Benchmark mode (multiple configurations)
  *   3. Test mode (correctness validation)
- *   4. Reference benchmark (fixed, reproducible configuration)
+ *   4. Reference benchmark (fixed input with optional grid size)
+ *   5. Pressure study (fixed pre-projection states)
  *
  * Usage:
  *   fluid_sim                       — Run default simulation
@@ -32,6 +33,8 @@
 #include <array>
 #include <filesystem>
 #include <fstream>
+#include <iomanip>
+#include <limits>
 
 // ============================================================================
 // Benchmarked simulation run
@@ -217,7 +220,19 @@ bool testParticleDistribution(const SimConfig& cfg) {
 
     bool finite = true;
     for (double value : final) finite = finite && std::isfinite(value);
-    bool passed = finite && initialCount == static_cast<int>(sim.particles.size()) && final[0] > 0.0;
+    sim.particleToGrid();
+    // Bilinear deposition must preserve one unit of weight per particle in each component.
+    const auto totalWeight = [](const std::vector<float>& weights) {
+        double sum = 0.0;
+        for (float weight : weights) sum += weight;
+        return sum;
+    };
+    const double weightTolerance = initialCount * 1.0e-5;
+    const bool weightsPreserved = std::fabs(totalWeight(sim.grid.uWeight) - initialCount) <= weightTolerance &&
+                                  std::fabs(totalWeight(sim.grid.vWeight) - initialCount) <= weightTolerance;
+    bool passed = finite && initialCount == static_cast<int>(sim.particles.size()) &&
+                  final[0] > 0.0 && weightsPreserved;
+    std::cout << "  Weight conserved in both grid transfers: " << (weightsPreserved ? "PASS" : "FAIL") << std::endl;
     std::cout << "  Particle count and occupancy remain valid: "
               << (passed ? "PASS" : "FAIL") << std::endl;
     return passed;
@@ -439,100 +454,58 @@ bool testSolidBoundaryVelocities(const SimConfig& cfg) {
 bool testPICFLIPBlending(const SimConfig& cfg) {
     std::cout << "\n--- Test: PIC/FLIP blending values ---" << std::endl;
     bool allOk = true;
-
     for (float alpha : {0.0f, 0.5f, 0.95f, 1.0f}) {
         SimConfig testCfg = cfg;
         testCfg.gridNX = 32;
         testCfg.gridNY = 32;
-        testCfg.numSteps = 10;
-        testCfg.enableOutput = false;
         testCfg.flipAlpha = alpha;
-
         FLIPSimulator sim(testCfg);
-        sim.initialize();
 
-        bool crashed = false;
-        for (int s = 0; s < testCfg.numSteps; ++s) {
-            sim.step(testCfg.dt);
-            for (const auto& p : sim.particles) {
-                if (std::isnan(p.x) || std::isnan(p.y) || std::isnan(p.vx) || std::isnan(p.vy)) {
-                    crashed = true;
-                    break;
-                }
-            }
-            if (crashed) break;
-        }
+        // Uniform fields have the same interpolated value anywhere inside the grid.
+        std::fill(sim.grid.u.begin(), sim.grid.u.end(), 4.0f);
+        std::fill(sim.grid.v.begin(), sim.grid.v.end(), -2.0f);
+        std::fill(sim.grid.uPrev.begin(), sim.grid.uPrev.end(), 1.0f);
+        std::fill(sim.grid.vPrev.begin(), sim.grid.vPrev.end(), -1.0f);
+        sim.particles = {{2.1875f, 1.5625f, 3.0f, 5.0f}};
+        sim.gridToParticle();
 
-        std::cout << "  alpha=" << alpha << ": " << (crashed ? "FAIL (NaN)" : "PASS") << std::endl;
-        if (crashed) allOk = false;
+        // PIC takes (4, -2), FLIP adds (3, -1) to the incoming (3, 5).
+        const Particle& particle = sim.particles.front();
+        const float expectedX = (1.0f - alpha) * 4.0f + alpha * 6.0f;
+        const float expectedY = (1.0f - alpha) * -2.0f + alpha * 4.0f;
+        const bool pass = std::fabs(particle.vx - expectedX) < 1.0e-6f &&
+                          std::fabs(particle.vy - expectedY) < 1.0e-6f;
+        std::cout << "  alpha=" << alpha << ": " << (pass ? "PASS" : "FAIL") << std::endl;
+        allOk = allOk && pass;
     }
-
     return allOk;
 }
 
 bool testPressureSolverSmallGrid() {
     std::cout << "\n--- Test: Pressure solver on small grid ---" << std::endl;
-
-    // Create a small 4x4 grid with known conditions
-    // Set up a single fluid cell with known divergence and check that
-    // the pressure solver produces a reasonable result
     Grid grid(6, 6, 1.0f);
+    std::fill(grid.cellType.begin(), grid.cellType.end(), CellType::AIR);
+    const int cell = grid.cellIndex(3, 3);
+    grid.cellType[cell] = CellType::FLUID;
+    grid.u[grid.uIndex(4, 3)] = 1.0f;
 
-    // Set boundary as solid
-    for (int j = 0; j < 6; ++j) {
-        for (int i = 0; i < 6; ++i) {
-            if (i == 0 || i == 5 || j == 0 || j == 5) {
-                grid.cellType[grid.cellIndex(i, j)] = CellType::SOLID;
-            } else {
-                grid.cellType[grid.cellIndex(i, j)] = CellType::FLUID;
-            }
-        }
-    }
-
-    // Set up a velocity field with known divergence
-    // u[i+1,j] - u[i,j] + v[i,j+1] - v[i,j] = divergence * dx
-    // Create a divergent field in cell (3,3): u_right > u_left
-    grid.u[grid.uIndex(4, 3)] = 1.0f;  // right face of cell (3,3)
-    grid.u[grid.uIndex(3, 3)] = 0.0f;  // left face
-    grid.v[grid.vIndex(3, 4)] = 0.0f;  // top face
-    grid.v[grid.vIndex(3, 3)] = 0.0f;  // bottom face
-
-    PressureSolver solver(200, 1000.0f);
-
-    // Compute initial divergence
-    solver.computeDivergence(grid);
-    float divBefore = solver.computeMaxDivergence(grid);
-
-    // Solve
-    float dt = 1.0f / 60.0f;
+    // One fluid cell has four zero-pressure air neighbors and divergence 1.
+    const float dt = 1.0f / 60.0f;
+    const float density = 1000.0f;
+    const float expected = -density / (4.0f * dt);
+    PressureSolver solver(200, density);
     solver.solve(grid, dt);
-
-    // Recompute divergence
     solver.computeDivergence(grid);
-    float divAfter = solver.computeMaxDivergence(grid);
 
-    std::cout << "  Divergence before: " << divBefore << std::endl;
-    std::cout << "  Divergence after:  " << divAfter << std::endl;
-    std::cout << "  Pressure iterations: " << solver.lastIterations
-              << ", pressure delta=" << solver.lastPressureDelta
-              << ", Poisson residual=" << solver.lastResidual
-              << " (ratio=" << solver.residualRatio << ")" << std::endl;
-
-    bool reduced = (divAfter < divBefore) || (divBefore < 1e-10f);
-    std::cout << "  Divergence reduced: " << (reduced ? "PASS" : "FAIL") << std::endl;
-
-    // Check that pressure is not all zero
-    float maxP = 0.0f;
-    for (int j = 1; j < 5; ++j) {
-        for (int i = 1; i < 5; ++i) {
-            float p = std::fabs(grid.pressure[grid.cellIndex(i, j)]);
-            if (p > maxP) maxP = p;
-        }
-    }
-    bool hasNonzero = maxP > 1e-10f;
-    std::cout << "  Max pressure: " << maxP << " (non-zero: " << (hasNonzero ? "PASS" : "FAIL") << ")" << std::endl;
-
-    return reduced && hasNonzero;
+    const float divAfter = solver.computeMaxDivergence(grid);
+    const float error = std::fabs(grid.pressure[cell] - expected);
+    const bool pass = error <= std::fabs(expected) * 1.0e-6f &&
+                      divAfter <= 1.0e-6f && solver.residualRatio <= 1.0e-6f &&
+                      solver.lastConverged;
+    std::cout << "  Pressure error: " << error << ", divergence: " << divAfter
+              << ", residual ratio: " << solver.residualRatio << std::endl;
+    std::cout << "  Analytic pressure and divergence: " << (pass ? "PASS" : "FAIL") << std::endl;
+    return pass;
 }
 
 bool testConfigurationValidation() {
@@ -622,6 +595,57 @@ int runBenchmarks() {
     return 0;
 }
 
+int runPressureStudy(const std::filesystem::path& path) {
+    if (!path.parent_path().empty()) std::filesystem::create_directories(path.parent_path());
+    std::ofstream out(path);
+    if (!out) {
+        std::cerr << "Cannot write the pressure study to " << path << std::endl;
+        return 2;
+    }
+    out << "step,nx,ny,seed,iteration_limit,iterations,converged,tolerance,"
+           "max_div_before,max_div_after,mean_div_before,mean_div_after,"
+           "max_poisson_residual,initial_residual,residual_ratio,max_pressure_delta\n"
+        << std::setprecision(std::numeric_limits<float>::max_digits10);
+    const SimConfig cfg = referenceConfig();
+    FLIPSimulator sim(cfg);
+    sim.initialize();
+    sim.collectDiagnostics = false;
+    for (int step = 1; step <= cfg.numSteps; ++step) {
+        if (step == 1 || step == 80 || step == cfg.numSteps) {
+            FLIPSimulator input = sim;
+            input.particleToGrid();
+            input.updateCellTypes();
+            input.extrapolateVelocities();
+            input.applyGravity(cfg.dt);
+            input.applyBoundaryConditions();
+            input.pressureSolver.computeDivergence(input.grid);
+            const float maxBefore = input.pressureSolver.computeMaxDivergence(input.grid);
+            const float meanBefore = input.pressureSolver.computeAvgDivergence(input.grid);
+
+            for (int cap : {100, 200, 400}) {
+                // Each solve receives the same state immediately before pressure projection.
+                FLIPSimulator snapshot = input;
+                auto& solver = snapshot.pressureSolver;
+                solver.maxIterations = cap;
+                solver.solve(snapshot.grid, cfg.dt);
+                snapshot.applyBoundaryConditions();
+                solver.computeDivergence(snapshot.grid);
+                out << step << ',' << cfg.gridNX << ',' << cfg.gridNY << ',' << cfg.seed << ','
+                    << cap << ',' << solver.lastIterations << ',' << solver.lastConverged << ','
+                    << solver.tolerance << ',' << maxBefore << ','
+                    << solver.computeMaxDivergence(snapshot.grid) << ',' << meanBefore << ','
+                    << solver.computeAvgDivergence(snapshot.grid) << ',' << solver.lastResidual << ','
+                    << solver.initialResidual << ',' << solver.residualRatio << ','
+                    << solver.lastPressureDelta << '\n';
+            }
+        }
+        sim.currentStep = step - 1;
+        sim.step(cfg.dt);
+    }
+    out.close();
+    return out ? 0 : 2;
+}
+
 // ============================================================================
 // Main
 // ============================================================================
@@ -632,6 +656,9 @@ int main(int argc, char* argv[]) {
     bool testMode = false;
     bool doBenchmarkTiming = false;
     bool referenceMode = false;
+    std::string referenceCSV = "benchmarks/reference.csv";
+    std::string pressureStudyCSV;
+    bool nxGiven = false, nyGiven = false;
     std::string versionLabel = "v0-naive";
     int repeats = 5;
 
@@ -647,6 +674,10 @@ int main(int argc, char* argv[]) {
             doBenchmarkTiming = true;
         } else if (arg == "--reference") {
             referenceMode = true;
+        } else if (arg == "--reference-csv" && i + 1 < argc) {
+            referenceCSV = argv[++i];
+        } else if (arg == "--pressure-study" && i + 1 < argc) {
+            pressureStudyCSV = argv[++i];
         } else if (arg == "--version" && i + 1 < argc) {
             versionLabel = argv[++i];
         } else if (arg == "--repeats" && i + 1 < argc) {
@@ -655,8 +686,10 @@ int main(int argc, char* argv[]) {
             cfg.enableOutput = false;
         } else if (arg == "--nx" && i + 1 < argc) {
             cfg.gridNX = std::stoi(argv[++i]);
+            nxGiven = true;
         } else if (arg == "--ny" && i + 1 < argc) {
             cfg.gridNY = std::stoi(argv[++i]);
+            nyGiven = true;
         } else if (arg == "--steps" && i + 1 < argc) {
             cfg.numSteps = std::stoi(argv[++i]);
         } else if (arg == "--alpha" && i + 1 < argc) {
@@ -679,7 +712,9 @@ int main(int argc, char* argv[]) {
                       << "  --benchmark         Run benchmark suite\n"
                       << "  --test              Run correctness tests\n"
                       << "  --timed             Run with per-step timing\n"
-                      << "  --reference         Run the fixed reference benchmark\n"
+                      << "  --reference         Run reference benchmark (grid override with --nx and --ny)\n"
+                      << "  --reference-csv FILE Write reference rows to FILE\n"
+                      << "  --pressure-study FILE Write the fixed-input Jacobi study to FILE\n"
                       << "  --version NAME      Label for the reference row (default: v0-naive)\n"
                       << "  --repeats N         Reference benchmark repeats (default: 5)\n"
                       << "  --no-output         Disable file output\n"
@@ -711,10 +746,21 @@ int main(int argc, char* argv[]) {
         return runTests();
     }
 
+    if (!pressureStudyCSV.empty()) {
+        return runPressureStudy(pressureStudyCSV);
+    }
+
     if (referenceMode) {
-        ReferenceResult result = runReferenceBenchmark(versionLabel, repeats);
+        SimConfig reference = referenceConfig();
+        if (nxGiven) reference.gridNX = cfg.gridNX;
+        if (nyGiven) reference.gridNY = cfg.gridNY;
+        if (!reference.validate(configError)) {
+            std::cerr << "Invalid reference configuration: " << configError << std::endl;
+            return 2;
+        }
+        ReferenceResult result = runReferenceBenchmark(versionLabel, repeats, reference);
         printReferenceResult(result);
-        appendReferenceCSV(result, "benchmarks/reference.csv");
+        appendReferenceCSV(result, referenceCSV);
         return result.controlStable ? 0 : 3;
     }
 

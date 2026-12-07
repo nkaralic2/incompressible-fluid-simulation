@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""Build and measure the four simulator configurations with a common workload."""
+
+import argparse
+import csv
+import os
+from pathlib import Path
+import platform
+import re
+from statistics import median
+import subprocess
+
+MODES = ("sequential", "simd", "openmp", "openmp-simd")
+CONTROL = ("prosj_x", "prosj_y", "kineticka_energija")
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def run(command, cwd, env, log):
+    result = subprocess.run(command, cwd=cwd, env=env, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+    log.write_text(result.stdout, encoding="utf-8")
+    if result.returncode:
+        raise RuntimeError(f"{command[0]} exited with {result.returncode}. See {log}")
+    return result.stdout
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
+
+
+def write_csv(path, rows):
+    with path.open("w", encoding="utf-8", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=rows[0].keys())
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def summarize(rows):
+    summary = []
+    for size in dict.fromkeys(row["mreza"] for row in rows):
+        grid_rows = [row for row in rows if row["mreza"] == size]
+        by_case = {}
+        for row in grid_rows:
+            key = (row["verzija"], row["broj_niti"])
+            by_case.setdefault(key, []).append(float(row["ukupno_ms"]) / int(row["koraka"]))
+        serial = median(by_case["sequential", "1"])
+        for (mode, threads), values in by_case.items():
+            middle = median(values)
+            mode_one = median(by_case[mode, "1"])
+            base = grid_rows[0]
+            summary.append(dict(
+                racunar=base["racunar"], commit=base["commit"], mreza=size, varijanta=mode,
+                niti=threads, medijan_ms_po_koraku=f"{middle:.6f}",
+                min_medijan_serije=f"{min(values):.6f}", max_medijan_serije=f"{max(values):.6f}",
+                ubrzanje_prema_sekvencijalnom=f"{serial/middle:.4f}",
+                skaliranje_prema_istoj_varijanti_1t=f"{mode_one/middle:.4f}",
+                efikasnost_prema_istoj_varijanti_1t=f"{mode_one/middle/int(threads):.4f}",
+            ))
+    return summary
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--machine", required=True, help="Machine label for CSV results, e.g. R2")
+    parser.add_argument("--cpu", default=platform.processor(), help="CPU model to record")
+    parser.add_argument("--compiler", default="g++", help="C++ compiler executable")
+    parser.add_argument("--generator", default="Ninja", help="Single-configuration CMake generator")
+    parser.add_argument("--openmp-root", type=Path, help="Matching MSYS2 UCRT64 libgomp package root")
+    parser.add_argument("--output", type=Path, help="New directory for local build and measurement files")
+    parser.add_argument("--sizes", type=int, nargs="+", default=[64, 128, 256])
+    parser.add_argument("--threads", type=int, nargs="+", default=[1, 2, 4, 8])
+    parser.add_argument("--series", type=int, default=3)
+    parser.add_argument("--repeats", type=int, default=5)
+    parser.add_argument("--jobs", type=int, default=4)
+    args = parser.parse_args()
+    if (args.series < 1 or args.repeats < 1 or args.jobs < 1
+            or any(size < 4 for size in args.sizes)
+            or len(set(args.sizes)) != len(args.sizes)
+            or 1 not in args.threads or any(n < 1 for n in args.threads)
+            or len(set(args.threads)) != len(args.threads)):
+        parser.error("Use unique grid sizes >= 4 and positive thread counts including 1.")
+
+    output = (args.output or ROOT / "output" / f"bench-{args.machine}").resolve()
+    output.mkdir(parents=True)
+    revision = git("rev-parse", "HEAD")
+    dirty = bool(git("status", "--porcelain", "--untracked-files=no"))
+    env = {key: value for key, value in os.environ.items() if not key.startswith(("OMP_", "GOMP_"))}
+    env["OMP_DYNAMIC"] = "FALSE"
+    if args.openmp_root:
+        args.openmp_root = args.openmp_root.resolve()
+        env["PATH"] = str(args.openmp_root / "bin") + os.pathsep + env["PATH"]
+    compiler = run([args.compiler, "--version"], ROOT, env, output / "compiler.txt").splitlines()[0]
+    versions = {
+        "sequential": "no OpenMP, auto-vectorization off",
+        "simd": "OpenMP SIMD directives and auto-vectorization, no OpenMP runtime",
+        "openmp": "OpenMP threading, explicit SIMD and auto-vectorization off",
+        "openmp-simd": "OpenMP threading, SIMD directives and auto-vectorization",
+    }
+
+    executables = {}
+    for mode in MODES:
+        build = output / f"build-{mode}"
+        flags = ["-DCMAKE_CXX_FLAGS=-fopt-info-vec-optimized" if "g++" in compiler
+                 or "GCC" in compiler else "-DCMAKE_CXX_FLAGS=-Rpass=loop-vectorize"]
+        if args.openmp_root and mode.startswith("openmp"):
+            lib = args.openmp_root / "lib"
+            flags += [f"-DCMAKE_EXE_LINKER_FLAGS=-L{lib.as_posix()}",
+                      f"-DOpenMP_gomp_LIBRARY={lib.as_posix()}/libgomp.dll.a"]
+        run(["cmake", "-S", str(ROOT), "-B", str(build), "-G", args.generator,
+             f"-DCMAKE_CXX_COMPILER={args.compiler}", "-DCMAKE_BUILD_TYPE=RelWithDebInfo",
+             f"-DFLUID_BENCHMARK_MODE={mode}", "-DBUILD_SFML_VIEWER=OFF", *flags],
+            ROOT, env, output / f"configure-{mode}.txt")
+        run(["cmake", "--build", str(build), "--parallel", str(args.jobs)],
+            ROOT, env, output / f"build-{mode}.txt")
+        suffix = ".exe" if os.name == "nt" else ""
+        executables[mode] = build / f"fluid_sim{suffix}"
+        for threads in args.threads if mode.startswith("openmp") else [1]:
+            run([executables[mode], "--test"], output, {**env, "OMP_NUM_THREADS": str(threads)},
+                output / f"test-{mode}-{threads}t.txt")
+        print(f"Build i testovi: {mode}", flush=True)
+
+    serial = executables["sequential"]
+    run([serial, "--pressure-study", output / "pressure-study.csv"], output,
+        {**env, "OMP_NUM_THREADS": "1"}, output / "pressure-study.txt")
+
+    rows = []
+    cases = [(mode, n) for mode in MODES
+             for n in (args.threads if mode.startswith("openmp") else [1])]
+    for size in args.sizes:
+        expected = None
+        for series in range(1, args.series + 1):
+            # Measure the scalar reference first so every variant can be checked against it.
+            order = cases if series == 1 else cases[::-1] if series % 2 == 0 else cases[3:] + cases[:3]
+            for mode, requested in order:
+                stem = f"{size}x{size}-{mode}-{requested}t-{series}"
+                path = output / f"{stem}.csv"
+                log = run([executables[mode], "--reference", "--nx", str(size), "--ny", str(size),
+                           "--version", mode, "--repeats", str(args.repeats), "--reference-csv", path],
+                          output, {**env, "OMP_NUM_THREADS": str(requested)}, output / f"{stem}.txt")
+                with path.open(encoding="utf-8", newline="") as file:
+                    row, = csv.DictReader(file)
+                if row["broj_niti"] != str(requested):
+                    raise RuntimeError(f"{stem} requested {requested} threads, observed {row['broj_niti']}")
+                if (row["mreza"], row["koraka"], row["ponavljanja"]) != (
+                        f"{size}x{size}", "200", str(args.repeats)) or not re.search(r"Seed:\s+42\b", log):
+                    raise RuntimeError(f"{stem} produced an unexpected workload")
+                controls = tuple(row[key] for key in (*CONTROL, "broj_cestica"))
+                if expected is None:
+                    expected = controls
+                if controls != expected or "Control stable across repeats: YES" not in log:
+                    raise RuntimeError(f"{stem} has different control values: {controls} vs {expected}")
+                times = re.search(r"Total \(median\):\s+[\d.]+ ms\s+\(min ([\d.]+), max ([\d.]+)\)", log)
+                if not times:
+                    raise RuntimeError(f"Missing repeat range in {stem}")
+                rows.append(dict(racunar=args.machine, cpu=args.cpu, os=platform.platform(),
+                                 kompajler=compiler, commit=revision, lokalne_izmjene=dirty,
+                                 build_type="RelWithDebInfo", build_opcije=versions[mode],
+                                 seed=42, serija=series, trazene_niti=requested, **row,
+                                 min_ukupno_ms=times[1], max_ukupno_ms=times[2]))
+                print(f"{stem}: {row['ms_po_koraku']} ms/korak", flush=True)
+    write_csv(output / "reference-all.csv", rows)
+    write_csv(output / "summary.csv", summarize(rows))
+
+
+if __name__ == "__main__":
+    main()

@@ -123,11 +123,11 @@ struct ReferenceResult {
 /// The frozen configuration used by the reference benchmark.
 SimConfig referenceConfig();
 
-/// Number of threads the build will use (1 unless compiled with OpenMP).
+/// Actual size of a representative OpenMP team (1 without OpenMP).
 int benchmarkThreadCount();
 
 /// Run the reference benchmark `repeats` times and report the median.
-ReferenceResult runReferenceBenchmark(const std::string& version, int repeats);
+ReferenceResult runReferenceBenchmark(const std::string& version, int repeats, const SimConfig& cfg = referenceConfig());
 
 /// Print a human-readable summary of a reference result.
 void printReferenceResult(const ReferenceResult& result);

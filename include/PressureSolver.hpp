@@ -12,8 +12,8 @@
  * where A coefficients account for FLUID/AIR/SOLID neighbor types.
  *
  * Uses double-buffered Jacobi iteration (reads from pressureOld,
- * writes to pressureNew, then swaps). This is trivially parallelizable
- * with OpenMP and vectorizable with SIMD in future versions.
+ * writes to pressureNew, then swaps). OpenMP distributes a sweep when
+ * the active-cell count is large enough. SIMD can vectorize a sweep.
  */
 
 #include "Grid.hpp"
@@ -33,6 +33,7 @@ public:
     mutable float lastPressureDelta;
     mutable float initialResidual;
     mutable float residualRatio;
+    mutable bool lastConverged = false;
     mutable std::vector<int> fluidIdx;
     mutable std::vector<float> rhs;
     mutable std::vector<float> nNb;

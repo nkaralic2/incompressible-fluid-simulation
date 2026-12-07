@@ -361,11 +361,15 @@ void FLIPSimulator::particleToGrid() {
         v[sv.i11] += sv.w11 * p.vy;  vW[sv.i11] += sv.w11;
     }
 
+#ifndef FLUID_DISABLE_SIMD
     #pragma omp simd
+#endif
     for (int idx = 0; idx < grid.uSize(); ++idx) {
         if (uW[idx] > 0.0f) u[idx] /= uW[idx]; else u[idx] = 0.0f;
     }
+#ifndef FLUID_DISABLE_SIMD
     #pragma omp simd
+#endif
     for (int idx = 0; idx < grid.vSize(); ++idx) {
         if (vW[idx] > 0.0f) v[idx] /= vW[idx]; else v[idx] = 0.0f;
     }
@@ -381,7 +385,9 @@ void FLIPSimulator::updateCellTypes() {
     int NY = grid.NY;
 
     auto resetRow = [&](int j) {
+#ifndef FLUID_DISABLE_SIMD
         #pragma omp simd
+#endif
         for (int i = 0; i < NX; ++i) {
             int idx = grid.cellIndex(i, j);
             if (grid.cellType[idx] != CellType::SOLID) {
@@ -455,7 +461,9 @@ void FLIPSimulator::extrapolateFaces(std::vector<float>& f, const std::vector<fl
 
         // 2) prosjek validnih susjeda (nista se jos ne upisuje u valid)
         vals.resize(cand.size());
+#ifndef FLUID_DISABLE_SIMD
         #pragma omp simd
+#endif
         for (std::size_t c = 0; c < cand.size(); ++c) {
             const int k = cand[c];
             const int j = k / W;
@@ -470,7 +478,9 @@ void FLIPSimulator::extrapolateFaces(std::vector<float>& f, const std::vector<fl
         }
 
         // 3) upis; nova lica postaju granica sljedeceg sloja
+#ifndef FLUID_DISABLE_SIMD
         #pragma omp simd
+#endif
         for (std::size_t c = 0; c < cand.size(); ++c) {
             const int k = cand[c];
             f[k] = vals[c];
@@ -533,7 +543,9 @@ void FLIPSimulator::applyGravity(float dt) {
     }
 
     auto applyGravityRow = [&](int j) {
+#ifndef FLUID_DISABLE_SIMD
         #pragma omp simd
+#endif
         for (int i = 1; i < NX - 1; ++i) {
             const int cellBelow = (j - 1) * NX + i;
             const int cellAbove = j * NX + i;
@@ -566,7 +578,9 @@ void FLIPSimulator::applyBoundaryConditions() {
 
     // SOLID je samo vanjski okvir ćelija -> nule samo uz rub.
     // u-lica uz zidove: stupci 0, 1, NX-1, NX
+#ifndef FLUID_DISABLE_SIMD
     #pragma omp simd
+#endif
     for (int j = 0; j < NY; ++j) {
         grid.u[grid.uIndex(0, j)]      = 0.0f;
         grid.u[grid.uIndex(1, j)]      = 0.0f;
@@ -574,7 +588,9 @@ void FLIPSimulator::applyBoundaryConditions() {
         grid.u[grid.uIndex(NX, j)]     = 0.0f;
     }
     // v-lica uz zidove: redovi 0, 1, NY-1, NY
+#ifndef FLUID_DISABLE_SIMD
     #pragma omp simd
+#endif
     for (int i = 0; i < NX; ++i) {
         grid.v[grid.vIndex(i, 0)]      = 0.0f;
         grid.v[grid.vIndex(i, 1)]      = 0.0f;
@@ -583,12 +599,16 @@ void FLIPSimulator::applyBoundaryConditions() {
     }
 
     // Tangencijalne brzine uz zidove (free-slip) - nepromijenjeno
+#ifndef FLUID_DISABLE_SIMD
     #pragma omp simd
+#endif
     for (int i = 1; i < NX; ++i) {
         grid.u[grid.uIndex(i, 0)]      = grid.u[grid.uIndex(i, 1)];
         grid.u[grid.uIndex(i, NY - 1)] = grid.u[grid.uIndex(i, NY - 2)];
     }
+#ifndef FLUID_DISABLE_SIMD
     #pragma omp simd
+#endif
     for (int j = 1; j < NY; ++j) {
         grid.v[grid.vIndex(0, j)]      = grid.v[grid.vIndex(1, j)];
         grid.v[grid.vIndex(NX - 1, j)] = grid.v[grid.vIndex(NX - 2, j)];
@@ -638,12 +658,18 @@ void FLIPSimulator::gridToParticle() {
 
     // Each particle reads the grid and writes only its own velocity.
     if (shouldParallelizeParticles(numParticles)) {
+#ifdef FLUID_DISABLE_SIMD
+        #pragma omp parallel for schedule(static)
+#else
         #pragma omp parallel for simd schedule(static)
+#endif
         for (int i = 0; i < numParticles; ++i) {
             updateParticle(i);
         }
     } else {
+#ifndef FLUID_DISABLE_SIMD
         #pragma omp simd
+#endif
         for (int i = 0; i < numParticles; ++i) {
             updateParticle(i);
         }
@@ -704,12 +730,18 @@ void FLIPSimulator::updateParticlePositions(float dt) {
 
     // Each particle reads the grid and writes only itself.
     if (shouldParallelizeParticles(numParticles)) {
+#ifdef FLUID_DISABLE_SIMD
+        #pragma omp parallel for schedule(static)
+#else
         #pragma omp parallel for simd schedule(static)
+#endif
         for (int k = 0; k < numParticles; ++k) {
             advectParticle(k);
         }
     } else {
+#ifndef FLUID_DISABLE_SIMD
         #pragma omp simd
+#endif
         for (int k = 0; k < numParticles; ++k) {
             advectParticle(k);
         }

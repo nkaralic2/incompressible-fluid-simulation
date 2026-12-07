@@ -206,15 +206,22 @@ SimConfig referenceConfig() {
 
 int benchmarkThreadCount() {
 #ifdef _OPENMP
-    return omp_get_max_threads();
+    int threads = 1;
+    if (omp_get_max_threads() > 1) {
+        #pragma omp parallel
+        {
+            #pragma omp single
+            threads = omp_get_num_threads();
+        }
+    }
+    return threads;
 #else
     return 1;
 #endif
 }
 
-ReferenceResult runReferenceBenchmark(const std::string& version, int repeats) {
+ReferenceResult runReferenceBenchmark(const std::string& version, int repeats, const SimConfig& cfg) {
     repeats = std::max(1, repeats);
-    const SimConfig cfg = referenceConfig();
 
     ReferenceResult result;
     result.version = version;

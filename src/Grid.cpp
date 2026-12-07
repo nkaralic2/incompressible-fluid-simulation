@@ -50,7 +50,9 @@ void Grid::clear() {
     std::fill(divergence.begin(), divergence.end(), 0.0f);
 
     // Reset non-solid cells to AIR; keep SOLID cells
+#ifndef FLUID_DISABLE_SIMD
     #pragma omp simd
+#endif
     for (std::size_t idx = 0; idx < cellType.size(); ++idx) {
         if (cellType[idx] != CellType::SOLID) {
             cellType[idx] = CellType::AIR;
