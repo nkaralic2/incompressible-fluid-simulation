@@ -1,5 +1,7 @@
 # Dan 1: Postavka alata i benchmarka, status
 
+> Historijski zapis. Aktuelni postupak i rezultati su u [dokumentaciji projekta](../README.md).
+
 Datum: 29.11.2026. Sva mjerenja i provjere su rađene na računaru R1 (AMD Ryzen 5 5500H, Windows 11, GNU g++ 16.2.0, MSYS2 UCRT64).
 
 ## Pregled

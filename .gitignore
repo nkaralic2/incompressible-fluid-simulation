@@ -30,7 +30,6 @@ Makefile
 .ninja_deps
 .ninja_log
 build.ninja
-build/
 build_omp/
 build_seq/
 
@@ -41,6 +40,15 @@ build_seq/
 # Logs
 compiler_log.txt
 
+# Python cache
+__pycache__/
+*.pyc
+
 # Simulation output
 output/
 output_final_check/
+
+# Local CSVs written by the simulator with default paths
+/benchmarks/reference.csv
+/benchmarks/bench_*.csv
+/benchmarks/benchmark_summary.csv

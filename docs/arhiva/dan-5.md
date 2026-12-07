@@ -1,12 +1,14 @@
 # Validacija sekvencijalnog v2 i mjerenja Dana 5
 
+> Historijski zapis. Aktuelni postupak i rezultati su u [dokumentaciji projekta](../README.md).
+
 ## Validacija v2
 
 Build iz tačnog commita `7cfe8bcee18216dd275fbbdc0bc177c092c7ba2a` koristi `RelWithDebInfo` i GCC 16.2.0, uz `USE_OPENMP=OFF`, `USE_NATIVE=OFF` i `USE_GPROF=OFF`. Izgradili su se simulator i SFML vizualizator. Simulator je prošao 11/11 testova. U pet pokretanja `--reference` kontrolni brojevi su stabilni i identični v0 i v1. Vrijednosti su `prosj_x=1.821539885`, `prosj_y=0.077361223` i `kineticka_energija=507.133683767`.
 
-Poređenje SHA-256 sažetaka nad cijelim CSV-om potvrđuje iste položaje i brzine čestica na `v0-naive`, `v1-sequential` i `v2-sequential`. Identično je svih 11 kadrova na mreži 128×128 za 200 koraka i svih pet kadrova na 96×64 za 80 koraka. Kadrovi su zapisivani u intervalu od 20 koraka, uz posljednji korak. [Provjera kadrova](v2-kadrovi-sha256.csv)
+Poređenje SHA-256 sažetaka nad cijelim CSV-om potvrđuje iste položaje i brzine čestica na `v0-naive`, `v1-sequential` i `v2-sequential`. Identično je svih 11 kadrova na mreži 128×128 za 200 koraka i svih pet kadrova na 96×64 za 80 koraka. Kadrovi su zapisivani u intervalu od 20 koraka, uz posljednji korak. [Provjera kadrova](../../benchmarks/R2/dan-5/v2-kadrovi-sha256.csv)
 
-![Položaji čestica na v1 i v2](v1-v2-poredjenje-kadrova.png)
+![Položaji čestica na v1 i v2](../slike/v1-v2-poredjenje-kadrova.png)
 
 ## Metoda mjerenja na R2
 
@@ -22,7 +24,7 @@ Mjerenje koristi referentni slučaj projekta na mreži 128×128, s 13 137 česti
 
 Za svaki build provjerena je prisutnost libgomp u tabeli uvezenih biblioteka. GCC izvještaj `-fopt-info-vec-optimized` potvrđuje vektorizovane petlje u SIMD i kombinovanom buildu. Tri preostala builda nisu imala prijavljenu vektorizaciju petlji u izvornim fajlovima projekta.
 
-Mjerene su tri serije po konfiguraciji, s pet ponavljanja u svakoj i promijenjenim redoslijedom između serija. U [CSV-u računara R2](R2-ryzen-3500u-mjerenja.csv) svaki red predstavlja jednu seriju. Kolona `ukupno_ms` je medijan pet pokretanja, a `min_ukupno_ms` i `max_ukupno_ms` čuvaju raspon pokretanja unutar te serije. `ms_po_koraku` je medijan serije podijeljen s brojem koraka. Za poređenje se koristi medijan i raspon tri serije. Provjerene su sve postavke na računaru R2. Istu proceduru na drugom računaru treba zapisati u njegov zaseban CSV.
+Mjerene su tri serije po konfiguraciji, s pet ponavljanja u svakoj i promijenjenim redoslijedom između serija. U [CSV-u računara R2](../../benchmarks/R2/dan-5/R2-ryzen-3500u-mjerenja.csv) svaki red predstavlja jednu seriju. Kolona `ukupno_ms` je medijan pet pokretanja, a `min_ukupno_ms` i `max_ukupno_ms` čuvaju raspon pokretanja unutar te serije. `ms_po_koraku` je medijan serije podijeljen s brojem koraka. Za poređenje se koristi medijan i raspon tri serije. Provjerene su sve postavke na računaru R2. Istu proceduru na drugom računaru treba zapisati u njegov zaseban CSV.
 
 ## Rezultati na računaru R2
 
@@ -52,6 +54,6 @@ Svih 11 konfiguracija prošlo je 11/11 testova. Sve 33 mjerne serije zadržale s
 
 ## Dokazi i ponavljanje
 
-- [Izvorna referentna provjera taga v2](v2-izvorna-validacija-R2.csv) koristi originalni benchmark commita `7cfe8bc` i postavke za validaciju navedene iznad. Vrijeme iz ovog prolaza je provjera izvorne verzije. Tabela Dana 5 koristi izjednačene postavke builda i dijagnostike.
-- [GCC izvještaj za SIMD](R2-gcc-vektorizacija-simd.txt) i [GCC izvještaj za kombinaciju](R2-gcc-vektorizacija-omp-simd.txt) čuvaju zapise za izvorne fajlove simulatora.
+- [Izvorna referentna provjera taga v2](../../benchmarks/R2/dan-5/v2-izvorna-validacija-R2.csv) koristi originalni benchmark commita `7cfe8bc` i postavke za validaciju navedene iznad. Vrijeme iz ovog prolaza je provjera izvorne verzije. Tabela Dana 5 koristi izjednačene postavke builda i dijagnostike.
+- [GCC izvještaj za SIMD](../../benchmarks/R2/dan-5/R2-gcc-vektorizacija-simd.txt) i [GCC izvještaj za kombinaciju](../../benchmarks/R2/dan-5/R2-gcc-vektorizacija-omp-simd.txt) čuvaju zapise za izvorne fajlove simulatora.
 - Build obuhvata `src/main.cpp`, `src/Grid.cpp`, `src/FLIPSimulator.cpp`, `src/PressureSolver.cpp` i `src/Benchmark.cpp`, uz `-I include`. Za OpenMP build treba koristiti pripadajući GCC OpenMP runtime. Svaka mjerna serija pokreće `fluid_sim.exe --reference --version <oznaka> --repeats 5` iz praznog radnog direktorija.

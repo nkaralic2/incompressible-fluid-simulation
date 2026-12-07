@@ -1,5 +1,7 @@
 # Profiliranje i specifikacije računara
 
+> Historijski zapis. Aktuelni postupak i rezultati su u [dokumentaciji projekta](../README.md).
+
 Dan 1, Osoba A. Cilj: svako na timu može profilirati `fluid_sim.exe` istim postupkom, a specifikacije računara idu u izvještaj.
 
 ## 1. Uputstvo za profiliranje (AMD uProf)
@@ -83,7 +85,7 @@ Primjer iz probnog mjerenja (Release build, 128x128, 200 koraka): 9 od 10 najvru
 Ako se `-g` doda samo pri `report`, ispiše se `WARNING: Ignoring (-g) option as call-stack data is not collected`. U `report-callstack.csv` su sekcije `FUNCTION TABLE` (self i inclusive vrijeme) i `CALLGRAPH` (pozivatelji i pozvane funkcije). Pokretanje benchmarka pod profilerom dopisuje red u `benchmarks/reference.csv`, pa taj red ne zadržavati (vratiti službeni CSV).
 
 ### Korak 6: Sačuvati dokaz
-Napraviti folder `docs/04-Performansa-Evaluacija/profili/v0-naive/` i u njega staviti screenshot hotspots tabele (ili izvezeni CSV) i naziv računara na kojem je mjereno.
+Dokazi za početni profil R1 nalaze se u [folderu uProf izvoza](../../profiles/R1/v0-naive/).
 
 ### Rezerva: gprof ne radi na ovoj postavci
 Probano na R1 (MinGW g++ 16.2.0, Windows 11): build s `-pg` (`-DCMAKE_CXX_FLAGS="-pg" -DCMAKE_EXE_LINKER_FLAGS="-pg"`) se izgradi i program se normalno izvrši, ali `gprof` ispiše prazan "Flat profile" (zaglavlje tabele bez ijednog reda). Zato gprof ne koristiti, a rezerve su ovim redom:
@@ -133,7 +135,7 @@ Ovdje je zabilježeno šta je Osoba A stvarno provjerila i šta je ostalo za kas
 | Obuhvat | 0.918 od 0.922 s CPU vremena je u `fluid_sim.exe` |
 | Okruženje | izvještaj prijavljuje `Virtual Machine: Yes (Microsoft Hyper-V)`; mjeri se samo `CPU_TIME` |
 | Simbolika | uProf prikazuje samo adrese, imena se dobijaju skriptom `scripts/resolve-uprof.ps1` (`nm`) |
-| Build | `RelWithDebInfo` s `-O2 -g -DNDEBUG -fno-omit-frame-pointer` izgrađen i testiran (11/11), vidi `00-Dan1-Status.md` |
+| Build | `RelWithDebInfo` s `-O2 -g -DNDEBUG -fno-omit-frame-pointer` izgrađen i testiran (11/11), vidi [status Dana 1](dan-1-status.md) |
 | gprof | probano s `-pg`: izgradnja i izvršavanje prolaze, ali `gprof` ispiše prazan flat profil, ne koristi se |
 
 ### Probno mjerenje: 10 najvrućih adresa pretvorenih u funkcije
@@ -196,7 +198,7 @@ Nalazi: 98.6% vremena `PressureSolver::solve` je u samoj funkciji (petlja solver
 ### Preostalo za Osobu A (na kraju dana, poslije Osobe B i C)
 
 - [x] Profiliranje s pravim referentnim pokretanjem na `RelWithDebInfo` buildu (2.12.2026, vidi ispod).
-- [x] Dokaz sačuvan: `docs/04-Performansa-Evaluacija/profili/v0-naive/report.csv`.
+- [x] Dokaz sačuvan: [uProf izvoz R1](../../profiles/R1/v0-naive/report.csv).
 - [x] Prvih 5 funkcija upisano u `02-Tabela-rezultata.md`.
 - [x] Konfiguracija `hotspots` s call stackom na `RelWithDebInfo` buildu (rezultat ispod).
 - [x] Power mode za R1 upisan (Best performance).

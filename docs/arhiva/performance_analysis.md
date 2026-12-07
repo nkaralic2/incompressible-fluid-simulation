@@ -1,5 +1,7 @@
 # Performance and Memory Analysis
 
+> Historijski zapis. Aktuelni postupak i rezultati su u [dokumentaciji projekta](../README.md).
+
 The simulator has sequential, SIMD, OpenMP and combined benchmark builds. Benchmark timings are collected with `std::chrono::steady_clock` and are exported to `benchmarks/`.
 
 ## Memory model
@@ -38,7 +40,7 @@ The benchmark command is:
 .\build\fluid_sim.exe --benchmark
 ```
 
-It writes one per-step CSV per grid and appends aggregate rows to `benchmarks/benchmark_summary.csv`. The [final evaluation](zavrsna-evaluacija/README.md) records the reference benchmark separately for each build and machine.
+It writes one per-step CSV per grid and appends aggregate rows to `benchmarks/benchmark_summary.csv`. The [final evaluation](../rezultati.md) records the reference benchmark separately for each build and machine.
 
 The naive build spent most of its CPU time in the pressure solver. The optimized build iterates over the active fluid cells and checks convergence periodically. On the 128×128 reference grid, Jacobi runs on one thread. OpenMP distributes grid-to-particle transfer and advection, and the SIMD builds vectorize several solver and transfer loops. Particle-to-grid accumulation stays serial.
 

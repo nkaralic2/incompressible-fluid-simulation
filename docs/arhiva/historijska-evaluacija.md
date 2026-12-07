@@ -1,6 +1,8 @@
 # Tabela rezultata
 
-Ovdje su historijski rezultati po danima. [Završna evaluacija](zavrsna-evaluacija/README.md) daje uporediva mjerenja s tačnim commitom, računarom i build postavkama.
+> Historijski zapis. Aktuelni postupak i rezultati su u [dokumentaciji projekta](../README.md).
+
+Ovdje su historijski rezultati po danima. [Završna evaluacija](../rezultati.md) daje uporediva mjerenja s tačnim commitom, računarom i build postavkama.
 
 ## Kako se dobije red u tabeli
 
@@ -26,7 +28,7 @@ verzija,broj_niti,ukupno_ms,ms_po_koraku,broj_cestica,koraka,mreza,ponavljanja,p
 ubrzanje = ms_po_koraku(v0-naive) / ms_po_koraku(trenutna verzija)
 ```
 
-Ubrzanje se računa samo između mjerenja **na istom računaru** (R1 do R4, vidi `01-Profiliranje-i-specifikacije.md`).
+Ubrzanje se računa samo između mjerenja **na istom računaru** (R1 do R4, vidi [zapis o profiliranju](profiliranje-i-specifikacije.md)).
 
 ## Tabela
 
@@ -47,13 +49,13 @@ Ubrzanje se računa samo između mjerenja **na istom računaru** (R1 do R4, vidi
 
 **Napomena uz R1 redove (Dan 5, Osoba B):** faza Grid-to-Particle: 33.2 ms (1 nit) -> 18.7 ms (4 niti), 1.7x. Ukupno vrijeme s vise niti je sporije jer pressure solve pri 4 niti trosi 740 ms naspram 130 ms s jednom niti (--timed). Isprobano i odbaceno: particleToGrid s kopijom mreze po niti (54.3 ms sekvencijalno, 64.1 ms s 2 niti, 74.9 ms s 4 niti, uz promijenjene kontrolne brojeve s 2 i 4 niti, zbog redoslijeda sabiranja).
 
-Stariji `benchmarks/reference.csv` čuva sirove eksperimente. Za neke redove nedostaju podaci o računaru ili buildu, a traženi broj niti u imenu može se razlikovati od zabilježenog `broj_niti`. Završni CSV-ovi vode rezultate po računaru.
+Starija [benchmark arhiva](../../benchmarks/arhiva/reference.csv) čuva sirove eksperimente. Za neke redove nedostaju podaci o računaru ili buildu, a traženi broj niti u imenu može se razlikovati od zabilježenog `broj_niti`. Završni CSV-ovi vode rezultate po računaru.
 
 **Napomena uz v0-naive:** službeno mjerenje 2.12.2026 na R1, na punjaču, zatvoreni programi, OneDrive pauziran. Medijan od 5 ponavljanja 926.043 ms (min 910.695, max 962.596). Kontrolni brojevi: `prosj_x` 1.821539885, `prosj_y` 0.077361223, `kineticka_energija` 507.133683767 (identični probnim pokretanjima). Broj čestica 13137.
 
 ## Profil v0-naive (top 5 funkcija)
 
-AMD uProf 6.0.1520, `collect --config tbp`, R1, `RelWithDebInfo` build, `--reference --version v0-naive --repeats 5`. Ukupno CPU vrijeme procesa 4.693 s (pod profilerom medijan 940.617 ms, 4.703 ms/korak). Dokaz: `profili/v0-naive/report.csv`.
+AMD uProf 6.0.1520, `collect --config tbp`, R1, `RelWithDebInfo` build, `--reference --version v0-naive --repeats 5`. Ukupno CPU vrijeme procesa 4.693 s (pod profilerom medijan 940.617 ms, 4.703 ms/korak). Dokaz: [uProf izvoz](../../profiles/R1/v0-naive/report.csv).
 
 | # | Funkcija | CPU_TIME (s) | Udio |
 |---|---|---|---|
@@ -120,13 +122,13 @@ Na AMD Ryzen 5 3500U provjereni su dostupni commitovi solvera, grid bafera i tra
 
 CSV kadrovi poređeni su po sadržaju fajlova s pozicijama i brzinama čestica. Kontrolni brojevi za `v0-naive` su `prosj_x=1.821539885`, `prosj_y=0.077361223`, `kineticka_energija=507.133683767`. Za A3 su izmjereni `prosj_x=1.734817945`, `prosj_y=0.119953536`, `kineticka_energija=1409.854457863`. Kod A3 vizuelna razlika posebno se vidi uz desni zid u kadru 80. A3 je zasebna varijanta solvera za poređenje pri istoj tačnosti.
 
-![Poređenje čestica za v0, B, C i A3](dan-3-d-kadrovi.png)
+![Poređenje čestica za v0, B, C i A3](../slike/dan-3-d-kadrovi.png)
 
 Za sekvencijalnu verziju zadržan je postojeći raspored čestica (`AoS`). Analiza memorije iz Dana 2 procjenjuje malu korist od odvojenih nizova u petljama koje istovremeno koriste poziciju i brzinu, pa predlaže da se SoA razmotri uz SIMD. Rezultati iz tabele odnose se na navedene commitove. Nakon izmjene solvera ili transfera provjera se ponavlja za novi commit.
 
 ## Dan 3 — profiliranje B i D
 
-Mjerenje je urađeno na AMD Ryzen 5 3500U (Windows 10, GNU g++ 16.2.0, RelWithDebInfo, OpenMP isključen). Za svaki profil pokrenut je isti referentni slučaj iz prethodnih evaluacija (`--reference --repeats 5`, mreža 128×128, 200 koraka, seed 42, 13 137 čestica i jedna nit simulacije). AMD uProf 5.3.521 Hotspots uzorkovao je `CPU_TIME` svakih 10 ms. Adrese su povezane sa simbolima izvornog builda prema postupku iz [uputstva za profiliranje](01-Profiliranje-i-specifikacije.md). Segment `.text` snimljene kopije identičan je izvornom buildu.
+Mjerenje je urađeno na AMD Ryzen 5 3500U (Windows 10, GNU g++ 16.2.0, RelWithDebInfo, OpenMP isključen). Za svaki profil pokrenut je isti referentni slučaj iz prethodnih evaluacija (`--reference --repeats 5`, mreža 128×128, 200 koraka, seed 42, 13 137 čestica i jedna nit simulacije). AMD uProf 5.3.521 Hotspots uzorkovao je `CPU_TIME` svakih 10 ms. Adrese su povezane sa simbolima izvornog builda prema postupku iz [uputstva za profiliranje](profiliranje-i-specifikacije.md). Segment `.text` snimljene kopije identičan je izvornom buildu.
 
 ### B — grid baferi
 
@@ -138,13 +140,13 @@ Polazni profil je snimljen na `afac7a1`, prvobitnom commitu osobe D. On sadrži 
 | Ekstrapolacija, procjena CPU ms/korak | 0.38 (0.30–0.40) | 0.37 (0.37–0.40) |
 | Cijela simulacija pod profilerom (ms/korak) | 9.130 (8.336–9.563) | 8.417 (8.166–8.484) |
 
-Medijan od 4.8% za polaznu verziju poklapa se s profilom v0 na R1 i uklapa se u raspon 4–6% iz analize memorije Dana 2. Analiza transfera iz Dana 2 izdvojila je provjere susjednih lica kao najveći dio troška ekstrapolacije. Mjerenje alokacija potvrđuje pad sa 8 na 0 po pozivu. Rasponi uProf procjena se preklapaju, pa je mjerljiva korist ove izmjene smanjen broj alokacija, uz identične kontrolne brojeve i kadrove. Vremena pod profilerom zabilježena su uz snimanja. Službena mjerenja su u [referentnom CSV-u](../../benchmarks/reference.csv).
+Medijan od 4.8% za polaznu verziju poklapa se s profilom v0 na R1 i uklapa se u raspon 4–6% iz analize memorije Dana 2. Analiza transfera iz Dana 2 izdvojila je provjere susjednih lica kao najveći dio troška ekstrapolacije. Mjerenje alokacija potvrđuje pad sa 8 na 0 po pozivu. Rasponi uProf procjena se preklapaju, pa je mjerljiva korist ove izmjene smanjen broj alokacija, uz identične kontrolne brojeve i kadrove. Vremena pod profilerom zabilježena su uz snimanja. Službena mjerenja su u [referentnom CSV-u](../../benchmarks/arhiva/reference.csv).
 
-Izvorni uProf izvještaji, tabele funkcija i referentni redovi su u [folderu profila](profili/uprof-b-d/). Iz putanja sesija u izvezenim izvještajima uklonjeni su lokalni dijelovi putanja.
+Izvorni uProf izvještaji, tabele funkcija i referentni redovi su u [folderu profila](../../profiles/R2/dan-3/). Iz putanja sesija u izvezenim izvještajima uklonjeni su lokalni dijelovi putanja.
 
 ### D — ponovna validacija solvera, transfera i spojene verzije
 
-Provjereni su objavljeni commitovi solvera `V1`, `V2` i `V3`, samostalna treća verzija transfera i spojeni kod. Za svaki build pokrenut je `--test`, `--reference --repeats 2` i poređenje 11 CSV kadrova s v0 u koracima od 20. Za sve redove kontrolni brojevi poklapaju se s pripadajućim redom [ranijih mjerenja solvera i transfera](../../benchmarks/reference.csv). Rezultati su u [CSV-u validacije](profili/uprof-b-d/validacija.csv).
+Provjereni su objavljeni commitovi solvera `V1`, `V2` i `V3`, samostalna treća verzija transfera i spojeni kod. Za svaki build pokrenut je `--test`, `--reference --repeats 2` i poređenje 11 CSV kadrova s v0 u koracima od 20. Za sve redove kontrolni brojevi poklapaju se s pripadajućim redom [ranijih mjerenja solvera i transfera](../../benchmarks/arhiva/reference.csv). Rezultati su u [CSV-u validacije](../../benchmarks/R2/dan-3/validacija.csv).
 
 | Verzija | Commit | Testovi | Kontrolni brojevi prema v0 | Identični CSV kadrovi |
 |---|---|---:|---|---:|
@@ -160,7 +162,7 @@ Spojeni kod daje iste kontrolne brojeve kao V3 solvera (`prosj_x=1.734817945`, `
 
 ### Spojeni main — pet najskupljih funkcija
 
-Snimljen je `0cac2f5`, koji ima isti izvršni kod kao `27a977a` nakon spajanja dokumentacije osobe D. U jednom [Hotspots snimanju](profili/uprof-b-d/main-1/report.csv) s pet ponavljanja ukupno uzorkovano CPU vrijeme procesa je 2.60 s, a medijan trajanja po koraku pod profilerom je 2.973 ms.
+Snimljen je `0cac2f5`, koji ima isti izvršni kod kao `27a977a` nakon spajanja dokumentacije osobe D. U jednom [Hotspots snimanju](../../profiles/R2/dan-3/main-1/report.csv) s pet ponavljanja ukupno uzorkovano CPU vrijeme procesa je 2.60 s, a medijan trajanja po koraku pod profilerom je 2.973 ms.
 
 | Funkcija | CPU_TIME (s) | Udio |
 |---|---:|---:|
@@ -189,7 +191,7 @@ Osoba B je 5.12.2026. izgradila i profilirala tagove `v0-naive` (`a1865ad`) i `v
 
 ### Vrijeme izvršavanja bez profilera
 
-U glavnu tabelu upisana je srednja od tri medijanske serije po verziji. Redovi R2 u zajedničkom [referentnom CSV-u](../../benchmarks/reference.csv) imaju sufiks `-R2-dan4`. Sva pojedinačna mjerenja, uključujući mjerenja obavljena uz profiler, su u [CSV-u snimanja](profili/dan-4-v1/snimanja.csv).
+U glavnu tabelu upisana je srednja od tri medijanske serije po verziji. Redovi R2 u zajedničkom [referentnom CSV-u](../../benchmarks/arhiva/reference.csv) imaju sufiks `-R2-dan4`. Sva pojedinačna mjerenja, uključujući mjerenja obavljena uz profiler, su u [CSV-u snimanja](../../profiles/R2/dan-4/snimanja.csv).
 
 | Verzija | Medijan (ms/korak) | Raspon tri medijana (ms/korak) | Ubrzanje na R2 | Kontrolni brojevi |
 |---|---:|---:|---:|---|
@@ -233,20 +235,22 @@ Na početnoj verziji je `PressureSolver::solve` na vrhu liste s 46.65% CPU uzora
 
 Na `v1-sequential` prvo mjesto u sva tri snimanja zauzima `FLIPSimulator::updateParticlePositions`. Medijan udjela je **47.23%**, a raspon je **45.68–51.85%**. U njemu se računaju bilinearne interpolacije komponenti brzine za početnu i srednju poziciju u svakom RK2 podkoraku. U v0 se dio tog rada prikazuje pod zasebnim funkcijama interpolacije, pa se vlastita vremena `updateParticlePositions` iz dviju tabela ne mogu koristiti kao mjera ubrzanja cijele advekcije.
 
-Osobi C je polazna tačka `v1-sequential`. U advekciji prvo treba izdvojiti trošak računanja indeksa i težina i čitanja brzina, izabrati jednu izmjenu te ponoviti benchmark i provjeru kontrolnih brojeva. Izvorni [CSV prije](profili/dan-4-v1/hotspots-v0-naive.csv), [CSV poslije](profili/dan-4-v1/hotspots-v1-sequential.csv) i detaljni izvještaji šest sesija dostupni su u [folderu profila](profili/dan-4-v1/).
+Osobi C je polazna tačka `v1-sequential`. U advekciji prvo treba izdvojiti trošak računanja indeksa i težina i čitanja brzina, izabrati jednu izmjenu te ponoviti benchmark i provjeru kontrolnih brojeva. Izvorni [CSV prije](../../profiles/R2/dan-4/hotspots-v0-naive.csv), [CSV poslije](../../profiles/R2/dan-4/hotspots-v1-sequential.csv) i detaljni izvještaji šest sesija dostupni su u [folderu profila](../../profiles/R2/dan-4/).
 
 ### Dokazi i ponavljanje postupka
 
 uProf je snimao kopije izvršnih fajlova bez debug simbola jer izvoz detaljnog izvještaja na ovoj instalaciji ima problem s ugrađenim GNU simbolima. Za svih šest kopija potvrđeno je da je `.text` identičan izvornom buildu. Imena su dobijena iz adresa i simbola izvornog izvršnog fajla. Snimanja su rađena bez call stacka, pa udjeli predstavljaju direktno pripisane uzorke. Iz izvezenih CSV izvještaja uklonjene su lokalne putanje sesija.
 
-![Poređenje uProf rezultata za v0-naive i v1-sequential](profili/dan-4-v1/poredjenje-hotspots.png)
+![Poređenje uProf rezultata za v0-naive i v1-sequential](../slike/uprof-v0-v1-R2.png)
 
-Napomena uz Dan 5 (Osoba B): particleToGrid je isproban na oba nacina iz plana i ostaje sekvencijalan. Kopija mreze po niti: 64.1 ms (2 niti), 74.9 ms (4 niti). omp atomic: 118.4 ms (1 nit), 128.6 ms (2 niti), 130.2 ms (4 niti), naspram oko 55 ms sekvencijalno. Obje varijante mijenjaju kontrolni broj s 2 i 4 niti (atomic: 401.43 i 404.00, kopija: 372.5 i 447.4 umjesto 507.133684) zbog redoslijeda sabiranja.
+## Raniji OpenMP eksperimenti
 
-U ranijem lokalnom eksperimentu sa sekvencijalnim solverom pritiska i paralelnim ostalim fazama ukupno vrijeme bilo je 306.1 ms (1 nit), 233.5 ms (2 niti) i 220.4 ms (4 niti), uz kinetičku energiju 507.133684. Verzija sa 4 niti bila je oko 1.26× brža od tadašnjeg sekvencijalnog builda (277.147 ms). Odluka o grananju solvera prema veličini mreže opisana je u [završnoj evaluaciji](zavrsna-evaluacija/README.md).
+U ranijim probama Dana 5, particleToGrid je isproban na oba nacina iz plana i ostaje sekvencijalan. Kopija mreze po niti: 64.1 ms (2 niti), 74.9 ms (4 niti). omp atomic: 118.4 ms (1 nit), 128.6 ms (2 niti), 130.2 ms (4 niti), naspram oko 55 ms sekvencijalno. Obje varijante mijenjaju kontrolni broj s 2 i 4 niti (atomic: 401.43 i 404.00, kopija: 372.5 i 447.4 umjesto 507.133684) zbog redoslijeda sabiranja.
+
+U ranijem lokalnom eksperimentu sa sekvencijalnim solverom pritiska i paralelnim ostalim fazama ukupno vrijeme bilo je 306.1 ms (1 nit), 233.5 ms (2 niti) i 220.4 ms (4 niti), uz kinetičku energiju 507.133684. Verzija sa 4 niti bila je oko 1.26× brža od tadašnjeg sekvencijalnog builda (277.147 ms). Odluka o grananju solvera prema veličini mreže opisana je u [završnoj evaluaciji](../rezultati.md).
 
 ## Dan 5 — mjerenja za R2
 
 Sekvencijalni `v2` zasniva se na commitu `7cfe8bc`. Provjera potvrđuje iste kontrolne brojeve kao kod v0 i v1 te 16 identičnih CSV kadrova na dvije mreže. Za završni kod `5e29db4` izmjereni su sekvencijalni, SIMD, OpenMP i kombinovani buildovi pod jednakim uslovima.
 
-[Validacija v2, postavke builda i rezultati Dana 5](dan-5/README.md) · [Mjerni CSV za Ryzen 5 3500U](dan-5/R2-ryzen-3500u-mjerenja.csv)
+[Validacija v2, postavke builda i rezultati Dana 5](dan-5.md) · [Mjerni CSV za Ryzen 5 3500U](../../benchmarks/R2/dan-5/R2-ryzen-3500u-mjerenja.csv)
