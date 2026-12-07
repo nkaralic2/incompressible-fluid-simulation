@@ -1,0 +1,113 @@
+src/main.cpp:56:20: optimized: basic block part vectorized using 16 byte vectors
+src/main.cpp:119:20: optimized: basic block part vectorized using 8 byte vectors
+src/main.cpp:219:25: optimized: loop vectorized using 16 byte vectors and unroll factor 2
+src/main.cpp:166:20: optimized: basic block part vectorized using 8 byte vectors
+src/main.cpp:204:90: optimized: basic block part vectorized using 16 byte vectors
+src/main.cpp:231:24: optimized: basic block part vectorized using 8 byte vectors
+src/main.cpp:303:20: optimized: basic block part vectorized using 8 byte vectors
+src/main.cpp:309:21: optimized: basic block part vectorized using 16 byte vectors
+src/main.cpp:343:20: optimized: basic block part vectorized using 8 byte vectors
+src/main.cpp:378:20: optimized: basic block part vectorized using 8 byte vectors
+src/main.cpp:413:20: optimized: basic block part vectorized using 8 byte vectors
+src/main.cpp:445:24: optimized: basic block part vectorized using 8 byte vectors
+src/main.cpp:485:53: optimized: basic block part vectorized using 4 byte vectors
+src/main.cpp:487:53: optimized: basic block part vectorized using 2 byte vectors
+src/main.cpp:485:53: optimized: basic block part vectorized using 4 byte vectors
+src/main.cpp:487:53: optimized: basic block part vectorized using 2 byte vectors
+src/main.cpp:485:53: optimized: basic block part vectorized using 4 byte vectors
+src/main.cpp:487:53: optimized: basic block part vectorized using 2 byte vectors
+src/main.cpp:485:53: optimized: basic block part vectorized using 4 byte vectors
+src/main.cpp:485:53: optimized: basic block part vectorized using 2 byte vectors
+src/main.cpp:496:31: optimized: basic block part vectorized using 8 byte vectors
+src/main.cpp:485:53: optimized: basic block part vectorized using 4 byte vectors
+src/main.cpp:487:53: optimized: basic block part vectorized using 2 byte vectors
+src/main.cpp:485:53: optimized: basic block part vectorized using 4 byte vectors
+src/main.cpp:485:53: optimized: basic block part vectorized using 2 byte vectors
+src/main.cpp:623:1: optimized: basic block part vectorized using 8 byte vectors
+src/main.cpp:623:1: optimized: basic block part vectorized using 8 byte vectors
+src/main.cpp:623:1: optimized: basic block part vectorized using 8 byte vectors
+src/main.cpp:596:12: optimized: basic block part vectorized using 8 byte vectors
+src/main.cpp:596:12: optimized: basic block part vectorized using 8 byte vectors
+src/main.cpp:596:12: optimized: basic block part vectorized using 8 byte vectors
+src/main.cpp:611:20: optimized: basic block part vectorized using 8 byte vectors
+src/main.cpp:267:20: optimized: basic block part vectorized using 8 byte vectors
+src/main.cpp:269:22: optimized: basic block part vectorized using 8 byte vectors
+src/Grid.cpp:9:16: optimized: basic block part vectorized using 8 byte vectors
+src/Grid.cpp:9:30: optimized: basic block part vectorized using 8 byte vectors
+src/FLIPSimulator.cpp:537:42: optimized: loop vectorized using 16 byte vectors and unroll factor 16
+src/FLIPSimulator.cpp:537:42: optimized: epilogue loop vectorized using 8 byte vectors and unroll factor 8
+src/FLIPSimulator.cpp:695:17: optimized: basic block part vectorized using 8 byte vectors
+src/FLIPSimulator.cpp:642:48: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+src/FLIPSimulator.cpp:642:48: optimized: epilogue loop vectorized using 8 byte vectors and unroll factor 2
+src/FLIPSimulator.cpp:391:5: optimized: basic block part vectorized using 16 byte vectors
+src/FLIPSimulator.cpp:537:42: optimized: loop vectorized using 16 byte vectors and unroll factor 16
+src/FLIPSimulator.cpp:537:42: optimized: epilogue loop vectorized using 8 byte vectors and unroll factor 8
+src/FLIPSimulator.cpp:545:5: optimized: basic block part vectorized using 16 byte vectors
+src/FLIPSimulator.cpp:545:5: optimized: basic block part vectorized using 16 byte vectors
+src/FLIPSimulator.cpp:592:34: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+src/FLIPSimulator.cpp:592:34: optimized: epilogue loop vectorized using 8 byte vectors and unroll factor 2
+src/FLIPSimulator.cpp:587:34: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+src/FLIPSimulator.cpp:587:34: optimized: epilogue loop vectorized using 8 byte vectors and unroll factor 2
+src/FLIPSimulator.cpp:570:34: optimized: loop vectorized using 16 byte vectors and unroll factor 2
+src/FLIPSimulator.cpp:570:34: optimized: epilogue loop vectorized using 8 byte vectors and unroll factor 1
+src/FLIPSimulator.cpp:637:5: optimized: basic block part vectorized using 16 byte vectors
+src/FLIPSimulator.cpp:703:5: optimized: basic block part vectorized using 16 byte vectors
+src/FLIPSimulator.cpp:695:17: optimized: basic block part vectorized using 8 byte vectors
+src/FLIPSimulator.cpp:188:89: optimized: basic block part vectorized using 8 byte vectors
+src/PressureSolver.cpp:125:42: optimized: loop vectorized using 16 byte vectors and unroll factor 16
+src/PressureSolver.cpp:125:42: optimized: epilogue loop vectorized using 8 byte vectors and unroll factor 8
+src/PressureSolver.cpp:116:42: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+src/PressureSolver.cpp:116:42: optimized: epilogue loop vectorized using 8 byte vectors and unroll factor 2
+src/PressureSolver.cpp:222:21: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+src/PressureSolver.cpp:222:21: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+src/PressureSolver.cpp:207:49: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+src/PressureSolver.cpp:207:49: optimized: epilogue loop vectorized using 8 byte vectors and unroll factor 2
+src/PressureSolver.cpp:442:9: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+src/PressureSolver.cpp:442:9: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+src/PressureSolver.cpp:468:9: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+src/PressureSolver.cpp:402:42: optimized: loop vectorized using 16 byte vectors and unroll factor 16
+src/PressureSolver.cpp:402:42: optimized: epilogue loop vectorized using 8 byte vectors and unroll factor 8
+src/PressureSolver.cpp:360:42: optimized: loop vectorized using 16 byte vectors and unroll factor 16
+src/PressureSolver.cpp:360:42: optimized: epilogue loop vectorized using 8 byte vectors and unroll factor 8
+src/PressureSolver.cpp:74:31: optimized: basic block part vectorized using 8 byte vectors
+src/PressureSolver.cpp:75:36: optimized: basic block part vectorized using 16 byte vectors
+src/PressureSolver.cpp:81:35: optimized: basic block part vectorized using 8 byte vectors
+src/PressureSolver.cpp:82:36: optimized: basic block part vectorized using 16 byte vectors
+src/PressureSolver.cpp:125:42: optimized: loop vectorized using 16 byte vectors and unroll factor 16
+src/PressureSolver.cpp:125:42: optimized: epilogue loop vectorized using 8 byte vectors and unroll factor 8
+src/PressureSolver.cpp:116:42: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+src/PressureSolver.cpp:116:42: optimized: epilogue loop vectorized using 8 byte vectors and unroll factor 2
+src/PressureSolver.cpp:131:5: optimized: basic block part vectorized using 16 byte vectors
+src/PressureSolver.cpp:131:5: optimized: basic block part vectorized using 16 byte vectors
+src/PressureSolver.cpp:402:42: optimized: loop vectorized using 16 byte vectors and unroll factor 16
+src/PressureSolver.cpp:402:42: optimized: epilogue loop vectorized using 8 byte vectors and unroll factor 8
+src/PressureSolver.cpp:360:42: optimized: loop vectorized using 16 byte vectors and unroll factor 16
+src/PressureSolver.cpp:360:42: optimized: epilogue loop vectorized using 8 byte vectors and unroll factor 8
+src/PressureSolver.cpp:375:5: optimized: basic block part vectorized using 16 byte vectors
+src/PressureSolver.cpp:375:5: optimized: basic block part vectorized using 16 byte vectors
+src/PressureSolver.cpp:417:5: optimized: basic block part vectorized using 16 byte vectors
+src/PressureSolver.cpp:417:5: optimized: basic block part vectorized using 16 byte vectors
+src/PressureSolver.cpp:263:25: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+src/PressureSolver.cpp:264:49: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+src/PressureSolver.cpp:263:25: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+src/PressureSolver.cpp:253:45: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+src/PressureSolver.cpp:253:45: optimized: epilogue loop vectorized using 8 byte vectors and unroll factor 2
+src/PressureSolver.cpp:163:18: optimized: basic block part vectorized using 16 byte vectors
+src/PressureSolver.cpp:200:17: optimized: basic block part vectorized using 16 byte vectors
+src/PressureSolver.cpp:449:17: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+src/PressureSolver.cpp:449:17: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+src/PressureSolver.cpp:441:17: optimized: basic block part vectorized using 8 byte vectors
+src/PressureSolver.cpp:475:17: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+src/PressureSolver.cpp:467:17: optimized: basic block part vectorized using 8 byte vectors
+src/Benchmark.cpp:36:26: optimized: loop vectorized using 16 byte vectors and unroll factor 1
+src/Benchmark.cpp:34:23: optimized: basic block part vectorized using 16 byte vectors
+src/Benchmark.cpp:28:6: optimized: basic block part vectorized using 16 byte vectors
+src/Benchmark.cpp:200:28: optimized: basic block part vectorized using 8 byte vectors
+src/Benchmark.cpp:154:34: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+src/Benchmark.cpp:200:28: optimized: basic block part vectorized using 8 byte vectors
+src/Benchmark.cpp:221:20: optimized: basic block part vectorized using 8 byte vectors
+src/Benchmark.cpp:224:20: optimized: basic block part vectorized using 8 byte vectors
+src/Benchmark.cpp:260:24: optimized: basic block part vectorized using 16 byte vectors
+src/Benchmark.cpp:262:26: optimized: basic block part vectorized using 16 byte vectors
+src/Benchmark.cpp:259:24: optimized: basic block part vectorized using 16 byte vectors
+src/Benchmark.cpp:262:26: optimized: basic block part vectorized using 16 byte vectors
