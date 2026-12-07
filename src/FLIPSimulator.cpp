@@ -2,9 +2,8 @@
  * @file FLIPSimulator.cpp
  * @brief Implementation of the PIC/FLIP fluid simulator.
  *
- * This file contains the sequential baseline implementation of all six
- * simulation stages: initialization, P2G, external forces, pressure
- * projection, G2P, and particle advection with collision handling.
+ * The same implementation serves serial and OpenMP builds. With USE_OPENMP
+ * disabled, the OpenMP directives are ignored and the stages run serially.
  */
 
 #include "FLIPSimulator.hpp"
@@ -331,9 +330,11 @@ void FLIPSimulator::particleToGrid() {
         v[sv.i11] += sv.w11 * p.vy;  vW[sv.i11] += sv.w11;
     }
 
+    #pragma omp simd
     for (int idx = 0; idx < grid.uSize(); ++idx) {
         if (uW[idx] > 0.0f) u[idx] /= uW[idx]; else u[idx] = 0.0f;
     }
+    #pragma omp simd
     for (int idx = 0; idx < grid.vSize(); ++idx) {
         if (vW[idx] > 0.0f) v[idx] /= vW[idx]; else v[idx] = 0.0f;
     }
@@ -349,6 +350,7 @@ void FLIPSimulator::updateCellTypes() {
     int NY = grid.NY;
 
     // Reset non-solid cells to AIR
+    #pragma omp parallel for simd collapse(2) schedule(static)
     for (int j = 0; j < NY; ++j) {
         for (int i = 0; i < NX; ++i) {
             int idx = grid.cellIndex(i, j);
@@ -411,6 +413,7 @@ void FLIPSimulator::extrapolateFaces(std::vector<float>& f, const std::vector<fl
 
         // 2) prosjek validnih susjeda (nista se jos ne upisuje u valid)
         vals.resize(cand.size());
+        #pragma omp simd
         for (std::size_t c = 0; c < cand.size(); ++c) {
             const int k = cand[c];
             const int j = k / W;
@@ -425,6 +428,7 @@ void FLIPSimulator::extrapolateFaces(std::vector<float>& f, const std::vector<fl
         }
 
         // 3) upis; nova lica postaju granica sljedeceg sloja
+        #pragma omp simd
         for (std::size_t c = 0; c < cand.size(); ++c) {
             const int k = cand[c];
             f[k] = vals[c];
@@ -458,21 +462,44 @@ void FLIPSimulator::savePreviousVelocities() {
 // ============================================================================
 
 void FLIPSimulator::applyGravity(float dt) {
-    int NX = grid.NX;
-    int NY = grid.NY;
+    const int NX = grid.NX;
+    const int NY = grid.NY;
+    const float gravityStep = config.gravity * dt;
+    const CellType* const cellTypes = grid.cellType.data();
+    float* const verticalVelocity = grid.v.data();
 
     // Add gravity to v-faces (vertical velocity).
     // Only apply to faces that are adjacent to at least one FLUID cell.
     // v[i,j] is the vertical face between cell (i,j-1) and (i,j).
-    for (int j = 1; j < NY; ++j) {   // j=0 and j=NY are domain boundaries
-        for (int i = 0; i < NX; ++i) {
-            int cellBelow = grid.cellIndex(i, j - 1);
-            int cellAbove = grid.cellIndex(i, j);
-            // Apply gravity if at least one adjacent cell is FLUID
-            if (grid.cellType[cellBelow] == CellType::FLUID ||
-                grid.cellType[cellAbove] == CellType::FLUID) {
-                grid.v[grid.vIndex(i, j)] += config.gravity * dt;
+    // Handle the two side columns separately from the SIMD interior.
+    for (int j = 1; j < NY; ++j) {
+        const int belowRow = (j - 1) * NX;
+        const int aboveRow = j * NX;
+        if (cellTypes[belowRow] == CellType::FLUID ||
+            cellTypes[aboveRow] == CellType::FLUID) {
+            verticalVelocity[aboveRow] += gravityStep;
+        }
+
+        if (NX > 1) {
+            const int belowRight = belowRow + NX - 1;
+            const int aboveRight = aboveRow + NX - 1;
+            if (cellTypes[belowRight] == CellType::FLUID ||
+                cellTypes[aboveRight] == CellType::FLUID) {
+                verticalVelocity[aboveRight] += gravityStep;
             }
+        }
+    }
+
+    #pragma omp parallel for schedule(static)
+    for (int j = 1; j < NY; ++j) {
+        #pragma omp simd
+        for (int i = 1; i < NX - 1; ++i) {
+            const int cellBelow = (j - 1) * NX + i;
+            const int cellAbove = j * NX + i;
+            const bool apply = (cellTypes[cellBelow] == CellType::FLUID) |
+                               (cellTypes[cellAbove] == CellType::FLUID);
+            const int face = j * NX + i;
+            verticalVelocity[face] += gravityStep * static_cast<float>(apply);
         }
     }
 }
@@ -487,6 +514,7 @@ void FLIPSimulator::applyBoundaryConditions() {
 
     // SOLID je samo vanjski okvir ćelija -> nule samo uz rub.
     // u-lica uz zidove: stupci 0, 1, NX-1, NX
+    #pragma omp simd
     for (int j = 0; j < NY; ++j) {
         grid.u[grid.uIndex(0, j)]      = 0.0f;
         grid.u[grid.uIndex(1, j)]      = 0.0f;
@@ -494,6 +522,7 @@ void FLIPSimulator::applyBoundaryConditions() {
         grid.u[grid.uIndex(NX, j)]     = 0.0f;
     }
     // v-lica uz zidove: redovi 0, 1, NY-1, NY
+    #pragma omp simd
     for (int i = 0; i < NX; ++i) {
         grid.v[grid.vIndex(i, 0)]      = 0.0f;
         grid.v[grid.vIndex(i, 1)]      = 0.0f;
@@ -502,10 +531,12 @@ void FLIPSimulator::applyBoundaryConditions() {
     }
 
     // Tangencijalne brzine uz zidove (free-slip) - nepromijenjeno
+    #pragma omp simd
     for (int i = 1; i < NX; ++i) {
         grid.u[grid.uIndex(i, 0)]      = grid.u[grid.uIndex(i, 1)];
         grid.u[grid.uIndex(i, NY - 1)] = grid.u[grid.uIndex(i, NY - 2)];
     }
+    #pragma omp simd
     for (int j = 1; j < NY; ++j) {
         grid.v[grid.vIndex(0, j)]      = grid.v[grid.vIndex(1, j)];
         grid.v[grid.vIndex(NX - 1, j)] = grid.v[grid.vIndex(NX - 2, j)];
@@ -535,7 +566,7 @@ void FLIPSimulator::gridToParticle() {
     const int numParticles = static_cast<int>(particles.size());
 
     // Svaka cestica cita mrezu, a pise samo svoju brzinu: nema race conditiona.
-    #pragma omp parallel for schedule(static)
+    #pragma omp parallel for simd schedule(static)
     for (int i = 0; i < numParticles; ++i) {
         Particle& p = particles[i];
 
@@ -585,7 +616,7 @@ void FLIPSimulator::updateParticlePositions(float dt) {
     const int numParticles = static_cast<int>(particles.size());
 
     // Svaka cestica cita mrezu, a pise samo sebe: nema race conditiona.
-    #pragma omp parallel for schedule(static)
+    #pragma omp parallel for simd schedule(static)
     for (int k = 0; k < numParticles; ++k) {
         Particle& p = particles[k];
         const float maxSpeed = std::max(std::fabs(p.vx), std::fabs(p.vy));

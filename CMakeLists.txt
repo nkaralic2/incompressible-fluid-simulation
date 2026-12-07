@@ -13,7 +13,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # po zadanom grade isti (naivni, sekvencijalni) build.
 # ---------------------------------------------------------------------------
 option(USE_OPENMP "Link OpenMP (paralelne verzije, v1+)" OFF)
-option(USE_NATIVE "Compile for the local CPU (-march=native); rezultati nisu prenosivi izmedju racunara" OFF)
+option(USE_NATIVE "Compile for the local CPU (-O3 -march=native, stable FP controls); rezultati nisu prenosivi izmedju racunara" OFF)
 option(USE_GPROF  "Add -pg for gprof (rezerva ako AMD uProf ne radi)" OFF)
 option(BUILD_SFML_VIEWER "Build the real-time SFML visualization" ON)
 
@@ -95,7 +95,7 @@ foreach(sim_target ${SIM_TARGETS})
         target_compile_definitions(${sim_target} PRIVATE USE_OPENMP)
     endif()
     if(USE_NATIVE AND (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID STREQUAL "Clang"))
-        target_compile_options(${sim_target} PRIVATE -march=native)
+        target_compile_options(${sim_target} PRIVATE -O3 -march=native -ffp-contract=off)
     endif()
     if(USE_GPROF)
         target_compile_options(${sim_target} PRIVATE -pg)
