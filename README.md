@@ -27,7 +27,7 @@ Za demonstraciju na mreži 128×128 iz korijena projekta pokreni ovu komandu. Ko
 py -3 scripts/benchmark-modes.py --machine R2 --cpu "AMD Ryzen 5 3500U" --sizes 128 --output output/odbrana-128
 ```
 
-Skripta gradi četiri režima bez SFML-a i na kraju ispisuje zajedničku tabelu vremena, ubrzanja i kontrolnih brojeva. Pojedinačne serije i sažetak sprema u CSV. [Postavke i opcije mjerenja](docs/metodologija.md#sva-mjerenja-jednom-komandom)
+Skripta gradi četiri režima bez SFML-a. U terminalu prikazuje **vrijeme svakog ponavljanja**, s medijanom i rasponom svake serije. Na kraju ispisuje zajedničku tabelu ukupnih vremena i zasebnu tabelu vremena po fazama simulacije. CSV-ove sprema u izlazni direktorij. [Postavke i opcije mjerenja](docs/metodologija.md#sva-mjerenja-jednom-komandom)
 
 ## SFML vizualizacija
 

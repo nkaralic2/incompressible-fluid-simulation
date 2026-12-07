@@ -26,6 +26,8 @@
 #include <vector>
 #include <string>
 
+struct StepTiming;
+
 /**
  * @struct SimConfig
  * @brief Holds all configurable simulation parameters.
@@ -108,6 +110,9 @@ public:
     /// Run one simulation timestep.
     void step(float dt);
 
+    /// Run the same timestep and accumulate timing by phase.
+    void stepTimed(float dt, StepTiming& timing);
+
     /// Run the full simulation for config.numSteps steps.
     void run();
 
@@ -147,6 +152,9 @@ public:
     void writeParticleData(int stepNumber) const;
 
 private:
+    template <typename Measure>
+    void stepImpl(float dt, Measure measure);
+
     // Reuse the same scratch buffers for u- and v-face extrapolation.
     std::vector<std::uint8_t> extrapolationValid;
     std::vector<std::uint8_t> extrapolationQueued;

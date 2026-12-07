@@ -677,6 +677,7 @@ int main(int argc, char* argv[]) {
     bool doBenchmarkTiming = false;
     bool referenceMode = false;
     std::string referenceCSV = "benchmarks/reference.csv";
+    std::string referenceDetailsCSV;
     std::string pressureStudyCSV;
     bool nxGiven = false, nyGiven = false;
     std::string versionLabel = "v0-naive";
@@ -696,6 +697,8 @@ int main(int argc, char* argv[]) {
             referenceMode = true;
         } else if (arg == "--reference-csv" && i + 1 < argc) {
             referenceCSV = argv[++i];
+        } else if (arg == "--reference-details" && i + 1 < argc) {
+            referenceDetailsCSV = argv[++i];
         } else if (arg == "--pressure-study" && i + 1 < argc) {
             pressureStudyCSV = argv[++i];
         } else if (arg == "--version" && i + 1 < argc) {
@@ -734,6 +737,7 @@ int main(int argc, char* argv[]) {
                       << "  --timed             Run with per-step timing\n"
                       << "  --reference         Run reference benchmark (grid override with --nx and --ny)\n"
                       << "  --reference-csv FILE Write reference rows to FILE\n"
+                      << "  --reference-details FILE Write repeat times and measure phases in separate runs\n"
                       << "  --pressure-study FILE Write the fixed-input Jacobi study to FILE\n"
                       << "  --version NAME      Label for the reference row (default: v0-naive)\n"
                       << "  --repeats N         Reference benchmark repeats (default: 5)\n"
@@ -771,6 +775,12 @@ int main(int argc, char* argv[]) {
     }
 
     if (referenceMode) {
+        if (!referenceDetailsCSV.empty() &&
+            std::filesystem::weakly_canonical(std::filesystem::absolute(referenceDetailsCSV)) ==
+            std::filesystem::weakly_canonical(std::filesystem::absolute(referenceCSV))) {
+            std::cerr << "Reference summary and details need separate CSV files.\n";
+            return 2;
+        }
         SimConfig reference = referenceConfig();
         if (nxGiven) reference.gridNX = cfg.gridNX;
         if (nyGiven) reference.gridNY = cfg.gridNY;
@@ -780,6 +790,10 @@ int main(int argc, char* argv[]) {
         }
         ReferenceResult result = runReferenceBenchmark(versionLabel, repeats, reference);
         printReferenceResult(result);
+        if (result.controlStable && !referenceDetailsCSV.empty()) {
+            const auto phases = runReferenceBenchmark(versionLabel, repeats, reference, true);
+            if (!writeReferenceDetails(result, phases, referenceDetailsCSV)) return 3;
+        }
         appendReferenceCSV(result, referenceCSV);
         return result.controlStable ? 0 : 3;
     }

@@ -41,9 +41,15 @@ Skripta gradi režime, pokreće testove i mjeri 64×64, 128×128 i 256×256. Ref
 
 - **`reference-all.csv`** u `output/bench-R2/` ima po jedan red za svaku seriju. Jedna serija sadrži pet ponavljanja i bilježi njihov medijan i raspon.
 - **`summary.csv`** sažima tri medijana po konfiguraciji. Ubrzanje prema sekvencijalnom režimu je `T_sekv / T_režim` za istu mrežu. Skaliranje unutar OpenMP režima je `T_1 / T_p`, a efikasnost `(T_1 / T_p) / p`.
+- **`ponavljanja.csv`** bilježi ukupno vrijeme i vrijeme po koraku svakog referentnog ponavljanja. Za isti red s oznakom ponavljanja fazna vremena dolaze iz zasebnog prolaza.
+- **`faze.csv`** sažima vrijeme po koraku i ubrzanje svake faze prema istoj fazi sekvencijalnog režima. Za svaku fazu računa se medijan ponavljanja po seriji, pa medijan tih serija.
 - **`pressure-study.csv`** sadrži divergenciju i rezidual za različite limite iteracija nad istim ulaznim stanjem pritisne projekcije.
 
-Skripta provjerava da svaka serija ima očekivanu veličinu mreže, broj niti i kontrolne vrijednosti. Na kraju u terminalu ispisuje tabelu za svaku mrežu s režimom, nitima, medijanom, rasponom i ubrzanjem prema sekvencijalnom buildu. Prijavljeni broj niti je veličina zasebno izmjerenog OpenMP tima. Pragovi u simulatoru određuju koje faze koriste taj tim. Verzije i rezultati vezani su za odgovarajuće commitove u [završnoj evaluaciji](rezultati.md).
+Skripta prvo ispisuje svako ponavljanje (`P1`, `P2` itd.) u ms po koraku, uz medijan, minimum i maksimum serije. Na kraju u terminalu ispisuje ukupni pregled i tabelu **VRIJEME PO FAZAMA**. Svaka ćelija fazne tabele prikazuje medijan u ms po koraku i ubrzanje prema istoj fazi sekvencijalnog režima na toj mreži.
+
+Faze se mjere u odvojenim prolazima tako da očitavanje sata po fazama ne ulazi u ukupna referentna vremena. Oba prolaza koriste isti korak simulatora, ulaz i postavke te se provjeravaju kontrolni brojevi. P2G obuhvata transfer s čestica na mrežu, označavanje ćelija, ekstrapolaciju i snimanje brzina. Gravitacija i projekcija pritiska uključuju svoje granične uslove, a odvojeno se mjere G2P i advekcija.
+
+Skripta provjerava da svaka serija ima očekivanu veličinu mreže, broj niti i kontrolne vrijednosti. Prijavljeni broj niti je veličina zasebno izmjerenog OpenMP tima. Pragovi u simulatoru određuju koje faze koriste taj tim. Verzije i rezultati vezani su za odgovarajuće commitove u [završnoj evaluaciji](rezultati.md).
 
 `fluid_sim --reference` mjeri jedan izgrađeni režim. Skripta pokreće tu komandu za sve konfiguracije i poredi izlaze. `fluid_viewer` služi za prikaz i pokreće se kao zaseban program.
 
@@ -55,7 +61,7 @@ Skripta provjerava da svaka serija ima očekivanu veličinu mreže, broj niti i 
 ./build/fluid_sim.exe --pressure-study output/pressure-study.csv
 ```
 
-Na Linuxu je naziv izvršnog fajla `./build/fluid_sim`. `--reference-csv` odvaja nova ručna pokretanja od historijskih mjerenja. `--timed` i `--benchmark` mjere faze simulatora i koriste svoje CSV izlaze. Njihova vremena treba voditi uz komandu kojom su dobijena.
+Na Linuxu je naziv izvršnog fajla `./build/fluid_sim`. `--reference-csv` odvaja nova ručna pokretanja od historijskih mjerenja. Uz `--reference-details output/ponavljanja.csv` isti poziv za taj build sprema i vremena pojedinačnih ponavljanja i faza. `--timed` i `--benchmark` imaju vlastite CSV izlaze s podacima po koraku.
 
 Kontrolne brojeve uporedi s [referentnim vrijednostima](rezultati.md#ispravnost-i-numerička-tačnost). Za poređenje položaja i brzina koristi isti ulaz i isti interval ispisa pa uporedi SHA-256 istog CSV kadra između buildova. Na Windowsu možeš koristiti `Get-FileHash -Algorithm SHA256`, a na Linuxu `sha256sum`.
 

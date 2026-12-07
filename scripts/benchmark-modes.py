@@ -3,6 +3,7 @@
 
 import argparse
 import csv
+from math import isfinite
 import os
 from pathlib import Path
 import platform
@@ -12,6 +13,8 @@ import subprocess
 
 MODES = ("sequential", "simd", "openmp", "openmp-simd")
 CONTROL = ("prosj_x", "prosj_y", "kineticka_energija")
+PHASES = (("p2g", "P2G+mreza"), ("gravity", "Gravitacija"), ("pressure", "Pritisak"),
+          ("g2p", "G2P"), ("advection", "Advekcija"))
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -59,7 +62,55 @@ def summarize(rows):
     return summary
 
 
-def print_summary(summary, rows, output):
+def summarize_phases(repeats, summary):
+    by_series = {}
+    for row in repeats:
+        key = (row["mreza"], row["varijanta"], row["niti"])
+        by_series.setdefault(key, {}).setdefault(row["serija"], []).append(row)
+
+    timings = {}
+    for key, series in by_series.items():
+        timings[key] = {}
+        for phase, _ in PHASES:
+            field = f"{phase}_ms_po_koraku"
+            timings[key][phase] = median(
+                median(float(row[field]) for row in group) for group in series.values()
+            )
+
+    result = []
+    for mode in summary:
+        key = (mode["mreza"], mode["varijanta"], mode["niti"])
+        values = {field: mode[field] for field in ("racunar", "commit", "mreza", "varijanta", "niti")}
+        baseline = timings[mode["mreza"], "sequential", "1"]
+        for phase, _ in PHASES:
+            elapsed = timings[key][phase]
+            values[f"{phase}_ms_po_koraku"] = f"{elapsed:.6f}"
+            values[f"{phase}_ubrzanje_prema_sekvencijalnom"] = f"{baseline[phase]/elapsed:.4f}"
+        result.append(values)
+    return result
+
+
+def print_phase_summary(phase_summary):
+    print("\nVRIJEME PO FAZAMA (ms/korak, ubrzanje prema istoj fazi sekvencijalnog rezima)")
+    for grid in dict.fromkeys(row["mreza"] for row in phase_summary):
+        print(f"\nMreza {grid}")
+        headers = " ".join(f"{label:>13}" for _, label in PHASES)
+        print(f'{"Rezim":<13} {"Niti":>4} {headers}')
+        for row in phase_summary:
+            if row["mreza"] != grid:
+                continue
+            cells = []
+            for phase, _ in PHASES:
+                elapsed = float(row[f"{phase}_ms_po_koraku"])
+                speedup = float(row[f"{phase}_ubrzanje_prema_sekvencijalnom"])
+                cells.append(f"{elapsed:.3f}/{speedup:.2f}x")
+            formatted = " ".join(f"{cell:>13}" for cell in cells)
+            print(f'{row["varijanta"]:<13} {row["niti"]:>4} {formatted}')
+    print("P2G+mreza ukljucuje oznacavanje celija, ekstrapolaciju i snimanje brzina.")
+    print("Faze su mjerene u odvojenim prolazima s istim ulazom i provjerenim kontrolama.")
+
+
+def print_summary(summary, rows):
     first = rows[0]
     revision = first["commit"][:7] + ("+dirty" if first["lokalne_izmjene"] else "")
     print(f'\nZAVRSNI PREGLED | {first["racunar"]} | {first["cpu"]} | {revision}')
@@ -85,9 +136,6 @@ def print_summary(summary, rows, output):
         print("Ubrzanje je u odnosu na sekvencijalni rezim na istoj mrezi.")
         print('Kontrole identicne u svim serijama: '
               + ', '.join(f'{key}={reference[key]}' for key in CONTROL))
-
-    print(f'\nPojedinacne serije: {output / "reference-all.csv"}')
-    print(f'Sazetak: {output / "summary.csv"}')
 
 
 def main():
@@ -155,6 +203,7 @@ def main():
         {**env, "OMP_NUM_THREADS": "1"}, output / "pressure-study.txt")
 
     rows = []
+    repeat_rows = []
     cases = [(mode, n) for mode in MODES
              for n in (args.threads if mode.startswith("openmp") else [1])]
     for size in args.sizes:
@@ -165,8 +214,10 @@ def main():
             for mode, requested in order:
                 stem = f"{size}x{size}-{mode}-{requested}t-{series}"
                 path = output / f"{stem}.csv"
+                detail_path = output / f"{stem}-ponavljanja.csv"
                 log = run([executables[mode], "--reference", "--nx", str(size), "--ny", str(size),
-                           "--version", mode, "--repeats", str(args.repeats), "--reference-csv", path],
+                           "--version", mode, "--repeats", str(args.repeats), "--reference-csv", path,
+                           "--reference-details", detail_path],
                           output, {**env, "OMP_NUM_THREADS": str(requested)}, output / f"{stem}.txt")
                 with path.open(encoding="utf-8", newline="") as file:
                     row, = csv.DictReader(file)
@@ -183,16 +234,42 @@ def main():
                 times = re.search(r"Total \(median\):\s+[\d.]+ ms\s+\(min ([\d.]+), max ([\d.]+)\)", log)
                 if not times:
                     raise RuntimeError(f"Missing repeat range in {stem}")
-                rows.append(dict(racunar=args.machine, cpu=args.cpu, os=platform.platform(),
-                                 kompajler=compiler, commit=revision, lokalne_izmjene=dirty,
-                                 build_type="RelWithDebInfo", build_opcije=versions[mode],
-                                 seed=42, serija=series, trazene_niti=requested, **row,
+                context = dict(racunar=args.machine, cpu=args.cpu, os=platform.platform(),
+                               kompajler=compiler, commit=revision, lokalne_izmjene=dirty,
+                               build_type="RelWithDebInfo", build_opcije=versions[mode],
+                               seed=42, serija=series, trazene_niti=requested)
+                rows.append(dict(**context, **row,
                                  min_ukupno_ms=times[1], max_ukupno_ms=times[2]))
-                print(f"{stem}: {row['ms_po_koraku']} ms/korak", flush=True)
+                with detail_path.open(encoding="utf-8", newline="") as file:
+                    details = list(csv.DictReader(file))
+                if [int(detail["ponavljanje"]) for detail in details] != list(range(1, args.repeats + 1)):
+                    raise RuntimeError(f"{stem} did not report all repeat times")
+                for detail in details:
+                    measurements = (float(detail[field]) for field in (
+                        "ukupno_ms", "ms_po_koraku", *(f"{phase}_ms_po_koraku" for phase, _ in PHASES),
+                    ))
+                    if any(not isfinite(value) or value <= 0 for value in measurements):
+                        raise RuntimeError(f"{stem} reported an invalid timing")
+                    repeat_rows.append(dict(**context, mreza=row["mreza"], varijanta=mode,
+                                            niti=row["broj_niti"], koraka=row["koraka"], **detail))
+                repeat_times = ", ".join(f'P{detail["ponavljanje"]}={float(detail["ms_po_koraku"]):.3f}'
+                                         for detail in details)
+                minimum = float(times[1]) / int(row["koraka"])
+                maximum = float(times[2]) / int(row["koraka"])
+                print(f"{stem}: {repeat_times} | medijan {row['ms_po_koraku']} | "
+                      f"min-max {minimum:.3f}-{maximum:.3f} ms/korak", flush=True)
     summary = summarize(rows)
+    phase_summary = summarize_phases(repeat_rows, summary)
     write_csv(output / "reference-all.csv", rows)
     write_csv(output / "summary.csv", summary)
-    print_summary(summary, rows, output)
+    write_csv(output / "ponavljanja.csv", repeat_rows)
+    write_csv(output / "faze.csv", phase_summary)
+    print_summary(summary, rows)
+    print_phase_summary(phase_summary)
+    print(f'\nPojedinacne serije: {output / "reference-all.csv"}')
+    print(f'Pojedinacna ponavljanja: {output / "ponavljanja.csv"}')
+    print(f'Sazetak: {output / "summary.csv"}')
+    print(f'Poredjenje faza: {output / "faze.csv"}')
 
 
 if __name__ == "__main__":

@@ -118,6 +118,8 @@ struct ReferenceResult {
     double kineticEnergy = 0.0;   ///< Control number: total kinetic energy
 
     bool controlStable = true;    ///< Control numbers identical across repeats
+    std::vector<double> repeatTimes_ms;
+    std::vector<StepTiming> phaseTotals;
 };
 
 /// The frozen configuration used by the reference benchmark.
@@ -127,12 +129,17 @@ SimConfig referenceConfig();
 int benchmarkThreadCount();
 
 /// Run the reference benchmark `repeats` times and report the median.
-ReferenceResult runReferenceBenchmark(const std::string& version, int repeats, const SimConfig& cfg = referenceConfig());
+ReferenceResult runReferenceBenchmark(const std::string& version, int repeats,
+                                      const SimConfig& cfg = referenceConfig(), bool measurePhases = false);
 
 /// Print a human-readable summary of a reference result.
 void printReferenceResult(const ReferenceResult& result);
 
 /// Append one CSV row (header written only if the file does not exist yet).
 void appendReferenceCSV(const ReferenceResult& result, const std::string& filename);
+
+/// Export ordinary run times and phase timings from separate runs. Check matching controls.
+bool writeReferenceDetails(const ReferenceResult& reference, const ReferenceResult& phases,
+                           const std::string& filename);
 
 #endif // BENCHMARK_HPP

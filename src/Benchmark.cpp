@@ -220,7 +220,8 @@ int benchmarkThreadCount() {
 #endif
 }
 
-ReferenceResult runReferenceBenchmark(const std::string& version, int repeats, const SimConfig& cfg) {
+ReferenceResult runReferenceBenchmark(const std::string& version, int repeats,
+                                      const SimConfig& cfg, bool measurePhases) {
     repeats = std::max(1, repeats);
 
     ReferenceResult result;
@@ -232,8 +233,9 @@ ReferenceResult runReferenceBenchmark(const std::string& version, int repeats, c
     result.repeats = repeats;
     result.seed    = cfg.seed;
 
-    std::vector<double> runTimes;
+    auto& runTimes = result.repeatTimes_ms;
     runTimes.reserve(static_cast<size_t>(repeats));
+    if (measurePhases) result.phaseTotals.reserve(static_cast<size_t>(repeats));
     ControlNumbers reference;
 
     for (int run = 0; run < repeats; ++run) {
@@ -244,9 +246,18 @@ ReferenceResult runReferenceBenchmark(const std::string& version, int repeats, c
 
         // Only the stepping loop is timed: no initialization, no drawing, no I/O.
         const auto start = Benchmark::now();
-        for (int s = 0; s < cfg.numSteps; ++s) {
-            sim.currentStep = s;
-            sim.step(cfg.dt);
+        if (measurePhases) {
+            StepTiming phases;
+            for (int s = 0; s < cfg.numSteps; ++s) {
+                sim.currentStep = s;
+                sim.stepTimed(cfg.dt, phases);
+            }
+            result.phaseTotals.push_back(phases);
+        } else {
+            for (int s = 0; s < cfg.numSteps; ++s) {
+                sim.currentStep = s;
+                sim.step(cfg.dt);
+            }
         }
         const auto end = Benchmark::now();
         runTimes.push_back(Benchmark::elapsedMs(start, end));
@@ -294,6 +305,40 @@ void printReferenceResult(const ReferenceResult& r) {
     std::cout << "Control stable across repeats: "
               << (r.controlStable ? "YES" : "NO (WARNING)") << std::endl;
     std::cout << "=========================================" << std::endl;
+}
+
+bool writeReferenceDetails(const ReferenceResult& reference, const ReferenceResult& phases,
+                           const std::string& filename) {
+    if (!reference.controlStable || !phases.controlStable ||
+        reference.threads != phases.threads || reference.particles != phases.particles ||
+        !closeEnough(phases.meanX, reference.meanX) || !closeEnough(phases.meanY, reference.meanY) ||
+        !closeEnough(phases.kineticEnergy, reference.kineticEnergy)) {
+        std::cerr << "[Benchmark] Phase timing did not reproduce the reference controls.\n";
+        return false;
+    }
+
+    const auto directory = std::filesystem::path(filename).parent_path();
+    if (!directory.empty()) {
+        std::filesystem::create_directories(directory);
+    }
+    std::ofstream file(filename);
+    file << "ponavljanje,ukupno_ms,ms_po_koraku,p2g_ms_po_koraku,gravity_ms_po_koraku,"
+            "pressure_ms_po_koraku,g2p_ms_po_koraku,advection_ms_po_koraku\n"
+         << std::fixed << std::setprecision(9);
+    const double steps = reference.steps;
+    for (size_t i = 0; i < reference.repeatTimes_ms.size(); ++i) {
+        const auto& timing = phases.phaseTotals.at(i);
+        const double total = reference.repeatTimes_ms[i];
+        file << i + 1 << ',' << total << ',' << total / steps << ','
+             << timing.particleToGrid_ms / steps << ',' << timing.applyGravity_ms / steps << ','
+             << timing.pressureSolve_ms / steps << ',' << timing.gridToParticle_ms / steps << ','
+             << timing.advection_ms / steps << '\n';
+    }
+    file.close();
+    if (!file) {
+        std::cerr << "[Benchmark] Could not write repeat and phase timings to " << filename << '\n';
+    }
+    return static_cast<bool>(file);
 }
 
 void appendReferenceCSV(const ReferenceResult& r, const std::string& filename) {

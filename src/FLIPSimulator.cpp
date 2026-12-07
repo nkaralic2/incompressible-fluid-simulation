@@ -7,6 +7,7 @@
  */
 
 #include "FLIPSimulator.hpp"
+#include "Benchmark.hpp"
 
 #include <cmath>
 #include <algorithm>
@@ -284,22 +285,44 @@ void FLIPSimulator::initializeParticles() {
 // Main simulation loop
 // ============================================================================
 
-void FLIPSimulator::step(float dt) {
-    particleToGrid();
-    updateCellTypes();
-    extrapolateVelocities();
-    savePreviousVelocities();
-    applyGravity(dt);
-    applyBoundaryConditions();
-    solvePressure(dt);
-    applyBoundaryConditions();
+template <typename Measure>
+void FLIPSimulator::stepImpl(float dt, Measure measure) {
+    measure(&StepTiming::particleToGrid_ms, [&] {
+        particleToGrid();
+        updateCellTypes();
+        extrapolateVelocities();
+        savePreviousVelocities();
+    });
+    measure(&StepTiming::applyGravity_ms, [&] {
+        applyGravity(dt);
+        applyBoundaryConditions();
+    });
+    measure(&StepTiming::pressureSolve_ms, [&] {
+        solvePressure(dt);
+        applyBoundaryConditions();
+        if (collectDiagnostics) {
+            pressureSolver.computeDivergence(grid);
+            divAfterProjection = pressureSolver.computeMaxDivergence(grid);
+        }
+    });
+    measure(&StepTiming::gridToParticle_ms, [&] { gridToParticle(); });
+    measure(&StepTiming::advection_ms, [&] { updateParticlePositions(dt); });
+}
 
-    if (collectDiagnostics) {
-        pressureSolver.computeDivergence(grid);
-        divAfterProjection = pressureSolver.computeMaxDivergence(grid);
-    }
-    gridToParticle();
-    updateParticlePositions(dt);
+void FLIPSimulator::step(float dt) {
+    stepImpl(dt, [](double StepTiming::*, auto phase) { phase(); });
+}
+
+void FLIPSimulator::stepTimed(float dt, StepTiming& timing) {
+    const auto start = Benchmark::now();
+    auto previous = start;
+    stepImpl(dt, [&](double StepTiming::*elapsed, auto phase) {
+        phase();
+        const auto end = Benchmark::now();
+        timing.*elapsed += Benchmark::elapsedMs(previous, end);
+        previous = end;
+    });
+    timing.total_ms += Benchmark::elapsedMs(start, previous);
 }
 
 void FLIPSimulator::run() {
