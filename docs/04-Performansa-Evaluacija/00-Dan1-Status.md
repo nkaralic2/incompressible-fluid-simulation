@@ -9,19 +9,19 @@ Datum: 29.11.2026. Sva mjerenja i provjere su rađene na računaru R1 (AMD Ryzen
 | A | Profiler i specifikacije | **Gotovo**: profil s `--reference` urađen, dokaz sačuvan, top 5 u tabeli. Urađen i `hotspots` s call stackom (`report-callstack.csv`), Power mode za R1 upisan |
 | B | CMake postavka | **Gotovo** na R1, čeka potvrdu da se gradi na računarima ostalih članova |
 | C | Referentni benchmark | **Gotovo**, provjereno na R1 (kontrolni brojevi identični u odvojenim pokretanjima) |
-| D | Git tag i tabela rezultata | **Gotovo lokalno**: tag `v0-naive` na `a1865ad`, prvi red u tabeli upisan. Push čeka dozvolu za upis u repo |
+| D | Git tag i tabela rezultata | **Gotovo**: tag `v0-naive` na `a1865ad` poslan na GitHub (potvrđeno s `git ls-remote`), prvi red u tabeli upisan |
 
 ## Osoba A: profiler i specifikacije
 
 | Stavka | Rezultat |
 |---|---|
 | Profiler instaliran | AMD uProf 6.0.1520.0 |
-| Profiliran `fluid_sim.exe` | da, `collect --config tbp` (2.04 s) i `report -i` (`report.csv`) |
-| Imena funkcija | uProf prikazuje samo adrese za MinGW build, rješava ih skripta `scripts/resolve-uprof.ps1` |
+| Profiliran `fluid_sim.exe` | da: `collect --config tbp` (`report.csv`) i `collect --config hotspots -g` s call stackom (`report-callstack.csv`) |
+| Imena funkcija | na `RelWithDebInfo` buildu (`-g`) uProf sam ispisuje imena; skripta `scripts/resolve-uprof.ps1` treba samo za build bez `-g`, gdje se vide adrese |
 | gprof | testiran s `-pg`, daje prazan flat profil, ne koristi se (dokumentirane druge rezerve) |
 | Uputstvo za tim | `01-Profiliranje-i-specifikacije.md`, koraci 1 do 6 |
 | Specifikacije | red R1 popunjen, R2 do R4 popunjavaju ostali |
-| Prvi nalaz | 9 od 10 najvrućih adresa je u `PressureSolver::solve` (najmanje 36.8% CPU vremena u probnom mjerenju) |
+| Prvi nalaz | v0 na R1: `PressureSolver::solve` 52.6% (tbp); s call stackom inclusive `solvePressure` 56.1%, advekcija 22.3%, `gridToParticle` 7.5%, `particleToGrid` 6.7% |
 
 Detalji i probno mjerenje: `01-Profiliranje-i-specifikacije.md`, odjeljak 3.
 
@@ -35,14 +35,14 @@ Promjene su u `CMakeLists.txt`. Sve provjereno na R1 čistim buildom (`build` ob
 | Zastavice | `-O2 -g -DNDEBUG -fno-omit-frame-pointer -std=c++17` (provjereno u `flags.make`) |
 | Testovi sa zadanim buildom | 11/11, brojke iste kao prije promjene (npr. `Occupied cells: 836 -> 448`) |
 | `fluid_viewer` | izgrađen s novim CMake-om (pokretanje nije ponovo provjereno) |
-| `USE_OPENMP` (isključen po zadanom) | uključen: OpenMP 5.2 pronađen (`-fopenmp`), 11/11, brojke **identične** zadanom buildu. U kodu još nema `#pragma omp`, pa ubrzanja nema |
+| `USE_OPENMP` (isključen po zadanom) | uključen: OpenMP 5.2 pronađen (`-fopenmp`), 11/11, brojke **identične** zadanom buildu. U kodu na Danu 1 nije bilo `#pragma omp` (OpenMP je dodan na Danu 5) |
 | `USE_NATIVE` (isključen po zadanom) | uključen: u zastavicama `-march=native`, 11/11, brojke se **malo razlikuju** (npr. `divAfter` 1.20714 → 1.20717, `peak divAfter` 0.540752 → 0.540739, 8.1497 → 8.14956) |
 | `USE_GPROF` (isključen po zadanom) | dodan kao opcija, **sama opcija nije testirana**; ručni `-pg` build je testiran i daje prazan profil |
 
 Zaključak: `USE_NATIVE` build nije bit-po-bit isti kao zadani, pa se kontrolni brojevi za takve verzije porede s tolerancijom, uz napomenu u tabeli rezultata.
 
 ### Otvoreno za Osobu B
-- [ ] Ukloniti `-DCMAKE_BUILD_TYPE=Release` iz komande u `README.md` (inače se zadani build pregazi) i dodati opis opcija.
+- [x] Ukloniti `-DCMAKE_BUILD_TYPE=Release` iz komande u `README.md` (inače se zadani build pregazi) i dodati opis opcija (README ažuriran, commit `1fc6e89`).
 - [ ] Svaki član tima: `git pull`, obrisati `build`, konfigurisati bez `-DCMAKE_BUILD_TYPE`, provjeriti `Build type: RelWithDebInfo`, izgraditi i pokrenuti `./build/fluid_sim.exe --test` (očekuje se 11/11). Rezultat upisati ovdje:
 
 | Računar | Član | Build type | Testovi |
@@ -67,22 +67,22 @@ Zamijenjeni `include/Benchmark.hpp` i `src/Benchmark.cpp`, napravljene 4 izmjene
 
 Kontrolni brojevi iznad su "otisak" fizike za v0. Svaka sekvencijalna verzija koja računa isto mora dati iste brojke. Probna mjerenja nisu službena: službeno mjerenje za v0 radi se poslije commita i taga, na punjaču i sa zatvorenim programima.
 
-## Osoba D: git i dokumentacija (nije završeno)
+## Osoba D: git i dokumentacija (završeno)
 
 Pripremljeno: `02-Tabela-rezultata.md` (šablon tabele, formula ubrzanja, imena grana i tagova).
 
-Za završetak:
-- [ ] Commitati sve izmjene (uključujući novu `extrapolateVelocities()` i izmjene Osoba B i C).
-- [ ] Napraviti tag `v0-naive` **poslije** što su B i C u kodu, pa provjeriti da tag gradi i da radi `--reference`.
-- [ ] Upisati prvi red (v0-naive) u tabelu rezultata.
+Urađeno:
+- [x] Commitati sve izmjene (uključujući novu `extrapolateVelocities()` i izmjene Osoba B i C): commit `a1865ad`.
+- [x] Napraviti tag `v0-naive` **poslije** što su B i C u kodu, pa provjeriti da tag gradi i da radi `--reference` (tag na `a1865ad`, poslan na GitHub).
+- [x] Upisati prvi red (v0-naive) u tabelu rezultata.
 
 ## Rezultat dana
 
 | Cilj | Stanje |
 |---|---|
-| Svi grade isti build | R1 da, ostali čekaju (vidi tabelu iznad) |
+| Svi grade isti build | R1 i R2 da, R3 i R4 čekaju (vidi tabelu iznad) |
 | Benchmark se može ponavljati | gotovo (kontrolni brojevi identični, vrijeme unutar oko 3%) |
-| v0 zamrznuta u git tagu | tag napravljen lokalno (`a1865ad`), čeka push |
+| v0 zamrznuta u git tagu | gotovo: tag `v0-naive` na `a1865ad`, poslan na GitHub |
 
 ## Izmjene koda koje ulaze u v0
 
