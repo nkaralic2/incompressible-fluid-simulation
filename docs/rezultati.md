@@ -63,18 +63,20 @@ P2G akumulacija ostaje serijska. Ranije varijante s atomskim sabiranjem i privat
 
 ## Završno AMD uProf profiliranje
 
-Tri završna snimanja na R2, za `fa61bb3` u režimu OpenMP + SIMD, koriste četiri niti, 128×128 i po deset pokretanja od 200 koraka. Korišten je AMD uProf CLI 5.3.521.0, Hotspots, `CPU_TIME` uz interval od 10 ms. Funkcije su mapirane s adresa na simbole originalnog GCC builda. `.text` sekcija snimane kopije ima isti SHA-256 kao original. [Postavke i kontrolni brojevi](../profiles/R2/zavrsna-evaluacija/postavke.csv)
+Svaki red tabele sažima tri snimanja na R2, na mreži 128×128 i uz deset pokretanja od 200 koraka po snimanju. Serijske verzije koriste jednu nit i GCC `RelWithDebInfo -O2`. Završni profil koristi četiri niti i OpenMP + SIMD build commita `fa61bb3`. Snimanja koriste AMD uProf CLI 5.3.521.0, Hotspots i `CPU_TIME` s intervalom od 10 ms. Funkcije su mapirane s adresa na simbole originalnog GCC builda. `.text` sekcija snimane kopije ima isti SHA-256 kao original.
 
 | Verzija | Najskuplja funkcija | Medijan udjela CPU uzoraka |
 |---|---|---:|
 | `v0-naive` | `PressureSolver::solve` | 46,65% |
 | `v1-sequential` | `FLIPSimulator::updateParticlePositions` | 47,23% |
+| `v2-sequential` (`7cfe8bc`) | `FLIPSimulator::updateParticlePositions` | 51,48% |
 | OpenMP + SIMD | `FLIPSimulator::updateParticlePositions` (OpenMP tijelo) | 55,58% |
 
-Nakon optimizacije solvera advekcija je preuzela prvo mjesto i zadržala ga u sva tri završna snimanja (54,20–57,78%). U završnoj verziji slijede P2G (14,87%), G2P (9,00%) i solver (8,82%). CPU uzorci se zbrajaju kroz niti i predstavljaju udjele u svom procesu. Za poređenje trajanja koristi vremena mjerena bez profilera.
+Advekcija je preuzela prvo mjesto u v1 i ostala na vrhu u sva tri v2 snimanja (46,40–52,31%) i u završnom buildu (54,20–57,78%). U v2 su iza advekcije P2G (13,32%), G2P (11,84%) i solver (10,69%). U završnom buildu njihovi udjeli su 14,87%, 9,00% i 8,82%. CPU uzorci se zbrajaju kroz niti i predstavljaju udjele u svom procesu. Za poređenje trajanja koristi vremena mjerena bez profilera.
 
 - R2, Dan 4 — [medijani v0](../profiles/R2/dan-4/hotspots-v0-naive.csv), [medijani v1](../profiles/R2/dan-4/hotspots-v1-sequential.csv), [sva snimanja](../profiles/R2/dan-4/snimanja.csv) i [graf poređenja](slike/uprof-v0-v1-R2.png).
-- R2, završni build — [medijani funkcija](../profiles/R2/zavrsna-evaluacija/hotspots-R2.csv) i izvorni uProf izvozi [sesije 1](../profiles/R2/zavrsna-evaluacija/sesija-1-uprof.csv), [sesije 2](../profiles/R2/zavrsna-evaluacija/sesija-2-uprof.csv) i [sesije 3](../profiles/R2/zavrsna-evaluacija/sesija-3-uprof.csv).
+- R2, `v2-sequential` — [medijani funkcija](../profiles/R2/v2-sequential/hotspots-R2.csv), [postavke i kontrolni brojevi](../profiles/R2/v2-sequential/postavke.csv) te uProf izvozi [sesije 1](../profiles/R2/v2-sequential/sesija-1-uprof.csv), [sesije 2](../profiles/R2/v2-sequential/sesija-2-uprof.csv) i [sesije 3](../profiles/R2/v2-sequential/sesija-3-uprof.csv).
+- R2, završni build — [medijani funkcija](../profiles/R2/zavrsna-evaluacija/hotspots-R2.csv), [postavke i kontrolni brojevi](../profiles/R2/zavrsna-evaluacija/postavke.csv) te uProf izvozi [sesije 1](../profiles/R2/zavrsna-evaluacija/sesija-1-uprof.csv), [sesije 2](../profiles/R2/zavrsna-evaluacija/sesija-2-uprof.csv) i [sesije 3](../profiles/R2/zavrsna-evaluacija/sesija-3-uprof.csv).
 - R1, početni v0 — solver je imao 52,6% uzorkovanog CPU vremena u zasebnom snimanju. [Izvorni uProf izvoz](../profiles/R1/v0-naive/report.csv), [tabela funkcija](arhiva/historijska-evaluacija.md#profil-v0-naive-top-5-funkcija).
 
 [Komanda za ponavljanje uProf profila](metodologija.md#amd-uprof)

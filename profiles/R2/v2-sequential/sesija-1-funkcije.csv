@@ -1,0 +1,12 @@
+Funkcija,CPU_sekunde,Udio_procesa_pct
+FLIPSimulator::updateParticlePositions(float),2.71,46.4
+FLIPSimulator::particleToGrid(),0.9,15.41
+FLIPSimulator::gridToParticle(),0.77,13.18
+"PressureSolver::solve(Grid&, float) const",0.63,10.79
+"FLIPSimulator::extrapolateFaces(std::vector<float, std::allocator<float> >&, std::vector<float, std::allocator<float> > const&, int, int, int)",0.26,4.45
+FLIPSimulator::updateCellTypes(),0.18,3.08
+"PressureSolver::applyPressureGradient(Grid&, float) const",0.08,1.37
+PressureSolver::computeDivergence(Grid&) const,0.07,1.2
+PressureSolver::computeMaxDivergence(Grid const&) const,0.07,1.2
+FLIPSimulator::applyGravity(float),0.02,0.34
+FLIPSimulator::applyBoundaryConditions(),0.01,0.17
