@@ -59,6 +59,37 @@ def summarize(rows):
     return summary
 
 
+def print_summary(summary, rows, output):
+    first = rows[0]
+    revision = first["commit"][:7] + ("+dirty" if first["lokalne_izmjene"] else "")
+    print(f'\nZAVRSNI PREGLED | {first["racunar"]} | {first["cpu"]} | {revision}')
+    print(f'{first["kompajler"]} | {first["build_type"]}')
+    print(f'{first["koraka"]} koraka, seed {first["seed"]}, '
+          f'{max(row["serija"] for row in rows)} serija po {first["ponavljanja"]} ponavljanja')
+
+    for grid in dict.fromkeys(row["mreza"] for row in summary):
+        reference = next(row for row in rows if row["mreza"] == grid)
+        print(f'\nMreza {grid} | {reference["broj_cestica"]} cestica')
+        print(f'{"Rezim":<13} {"Niti":>4} {"Medijan (ms/korak)":>18} '
+              f'{"Raspon (ms/korak)":>18} {"Ubrzanje":>14}')
+        for row in summary:
+            if row["mreza"] != grid:
+                continue
+            middle = float(row["medijan_ms_po_koraku"])
+            minimum = float(row["min_medijan_serije"])
+            maximum = float(row["max_medijan_serije"])
+            speedup = float(row["ubrzanje_prema_sekvencijalnom"])
+            spread = f"{minimum:.3f}-{maximum:.3f}"
+            print(f'{row["varijanta"]:<13} {row["niti"]:>4} {middle:18.3f} '
+                  f'{spread:>18} {speedup:13.2f}x')
+        print("Ubrzanje je u odnosu na sekvencijalni rezim na istoj mrezi.")
+        print('Kontrole identicne u svim serijama: '
+              + ', '.join(f'{key}={reference[key]}' for key in CONTROL))
+
+    print(f'\nPojedinacne serije: {output / "reference-all.csv"}')
+    print(f'Sazetak: {output / "summary.csv"}')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--machine", required=True, help="Machine label for CSV results, e.g. R2")
@@ -158,8 +189,10 @@ def main():
                                  seed=42, serija=series, trazene_niti=requested, **row,
                                  min_ukupno_ms=times[1], max_ukupno_ms=times[2]))
                 print(f"{stem}: {row['ms_po_koraku']} ms/korak", flush=True)
+    summary = summarize(rows)
     write_csv(output / "reference-all.csv", rows)
-    write_csv(output / "summary.csv", summarize(rows))
+    write_csv(output / "summary.csv", summary)
+    print_summary(summary, rows, output)
 
 
 if __name__ == "__main__":

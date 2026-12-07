@@ -43,7 +43,9 @@ Skripta gradi režime, pokreće testove i mjeri 64×64, 128×128 i 256×256. Ref
 - **`summary.csv`** sažima tri medijana po konfiguraciji. Ubrzanje prema sekvencijalnom režimu je `T_sekv / T_režim` za istu mrežu. Skaliranje unutar OpenMP režima je `T_1 / T_p`, a efikasnost `(T_1 / T_p) / p`.
 - **`pressure-study.csv`** sadrži divergenciju i rezidual za različite limite iteracija nad istim ulaznim stanjem pritisne projekcije.
 
-Skripta provjerava da svaka serija ima očekivanu veličinu mreže, broj niti i kontrolne vrijednosti. Prijavljeni broj niti je veličina zasebno izmjerenog OpenMP tima. Pragovi u simulatoru određuju koje faze koriste taj tim. Verzije i rezultati vezani su za odgovarajuće commitove u [završnoj evaluaciji](rezultati.md).
+Skripta provjerava da svaka serija ima očekivanu veličinu mreže, broj niti i kontrolne vrijednosti. Na kraju u terminalu ispisuje tabelu za svaku mrežu s režimom, nitima, medijanom, rasponom i ubrzanjem prema sekvencijalnom buildu. Prijavljeni broj niti je veličina zasebno izmjerenog OpenMP tima. Pragovi u simulatoru određuju koje faze koriste taj tim. Verzije i rezultati vezani su za odgovarajuće commitove u [završnoj evaluaciji](rezultati.md).
+
+`fluid_sim --reference` mjeri jedan izgrađeni režim. Skripta pokreće tu komandu za sve konfiguracije i poredi izlaze. `fluid_viewer` služi za prikaz i pokreće se kao zaseban program.
 
 ## Ručna provjera rezultata
 

@@ -19,6 +19,20 @@ cmake --build build
 
 Na Linuxu koristi iste dvije CMake naredbe i `./build/fluid_sim --test`. Za kratku simulaciju pokreni `fluid_sim` s argumentima `--nx 64 --ny 64 --steps 100 --no-output`.
 
+## Mjerenja u terminalu
+
+Za demonstraciju na mreži 128×128 iz korijena projekta pokreni ovu komandu. Koristi oznaku i model računara na kojem mjeriš.
+
+```powershell
+py -3 scripts/benchmark-modes.py --machine R2 --cpu "AMD Ryzen 5 3500U" --sizes 128 --output output/odbrana-128
+```
+
+Skripta gradi četiri režima bez SFML-a i na kraju ispisuje zajedničku tabelu vremena, ubrzanja i kontrolnih brojeva. Pojedinačne serije i sažetak sprema u CSV. [Postavke i opcije mjerenja](docs/metodologija.md#sva-mjerenja-jednom-komandom)
+
+## SFML vizualizacija
+
+Ako je SFML 3 dostupan pri konfigurisanju, redovni build kreira zaseban program `./build/fluid_viewer.exe` (`./build/fluid_viewer` na Linuxu). [Pokretanje i kontrole](docs/metodologija.md#vizualizacija)
+
 ## Dokumentacija
 
 - [Verzije i optimizacije](docs/verzije.md) — šta se promijenilo i koji je profil vodio izmjene.
