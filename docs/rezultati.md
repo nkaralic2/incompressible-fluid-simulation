@@ -17,6 +17,8 @@ Svaki build ponovo je mjeren bez profilera na R2, AMD Ryzen 5 3500U (4 jezgre, 8
 
 Prva tri reda koriste izvorne buildove `RelWithDebInfo -O2` i dijagnostiku iz tih commitova. Završni build koristi `-O3 -march=native -ffp-contract=off -fopenmp` i preskače dijagnostičke redukcije tokom mjerenja. Historijsko ubrzanje zato obuhvata promjene koda, kompajlerskih opcija i dijagnostike. Efekat pojedinog režima mjeri se ispod na jednom commitu.
 
+[Konkretne izmjene u kodu od v0 do v1](verzije.md#od-v0-do-v1) i [od v1 do v2](verzije.md#od-v1-do-v2).
+
 ## R2 — četiri režima na istom commitu
 
 Mjeren je `fa61bb3` u režimu `RelWithDebInfo`, uz `-O3 -march=native -ffp-contract=off`, fiksni seed 42, 200 koraka i `OMP_DYNAMIC=FALSE`. Pet ponavljanja čini seriju, a svaka konfiguracija ima tri serije. Vrijeme je medijan u ms po koraku. U CSV-u su i rasponi, ubrzanje prema sekvencijalnom režimu, skaliranje prema jednoj niti iste varijante i efikasnost skaliranja. [90 serija s metapodacima](../benchmarks/R2/zavrsna-evaluacija/mjerenja-R2.csv), [30 sažetih rezultata](../benchmarks/R2/zavrsna-evaluacija/skaliranje-R2.csv)
