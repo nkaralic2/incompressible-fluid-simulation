@@ -1,0 +1,31 @@
+R2 / fa61bb3 / GCC 16.2.0 / openmp-simd
+
+src/PressureSolver.cpp:129:42: optimized: loop vectorized using 16 byte vectors and unroll factor 16
+src/PressureSolver.cpp:129:42: optimized: epilogue loop vectorized using 8 byte vectors and unroll factor 8
+src/PressureSolver.cpp:118:42: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+src/PressureSolver.cpp:118:42: optimized: epilogue loop vectorized using 8 byte vectors and unroll factor 2
+src/PressureSolver.cpp:235:21: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+src/PressureSolver.cpp:216:49: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+src/PressureSolver.cpp:216:49: optimized: epilogue loop vectorized using 8 byte vectors and unroll factor 2
+src/PressureSolver.cpp:468:9: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+src/PressureSolver.cpp:500:9: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+src/PressureSolver.cpp:424:42: optimized: loop vectorized using 16 byte vectors and unroll factor 16
+src/PressureSolver.cpp:424:42: optimized: epilogue loop vectorized using 8 byte vectors and unroll factor 8
+src/PressureSolver.cpp:380:42: optimized: loop vectorized using 16 byte vectors and unroll factor 16
+src/PressureSolver.cpp:380:42: optimized: epilogue loop vectorized using 8 byte vectors and unroll factor 8
+src/PressureSolver.cpp:279:25: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+src/PressureSolver.cpp:281:49: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+src/PressureSolver.cpp:268:45: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+src/PressureSolver.cpp:268:45: optimized: epilogue loop vectorized using 8 byte vectors and unroll factor 2
+src/PressureSolver.cpp:476:17: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+src/PressureSolver.cpp:508:17: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+src/FLIPSimulator.cpp:549:42: optimized: loop vectorized using 16 byte vectors and unroll factor 16
+src/FLIPSimulator.cpp:549:42: optimized: epilogue loop vectorized using 8 byte vectors and unroll factor 8
+src/FLIPSimulator.cpp:666:48: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+src/FLIPSimulator.cpp:666:48: optimized: epilogue loop vectorized using 8 byte vectors and unroll factor 2
+src/FLIPSimulator.cpp:612:34: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+src/FLIPSimulator.cpp:612:34: optimized: epilogue loop vectorized using 8 byte vectors and unroll factor 2
+src/FLIPSimulator.cpp:605:34: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+src/FLIPSimulator.cpp:605:34: optimized: epilogue loop vectorized using 8 byte vectors and unroll factor 2
+src/FLIPSimulator.cpp:584:34: optimized: loop vectorized using 16 byte vectors and unroll factor 2
+src/FLIPSimulator.cpp:584:34: optimized: epilogue loop vectorized using 8 byte vectors and unroll factor 1

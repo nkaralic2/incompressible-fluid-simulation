@@ -1,6 +1,6 @@
 # Performance and Memory Analysis
 
-The project remains a sequential C++17 baseline. Benchmark timings are collected with `std::chrono::steady_clock` and are exported to `benchmarks/`.
+The simulator has sequential, SIMD, OpenMP and combined benchmark builds. Benchmark timings are collected with `std::chrono::steady_clock` and are exported to `benchmarks/`.
 
 ## Memory model
 
@@ -38,9 +38,9 @@ The benchmark command is:
 .\build\fluid_sim.exe --benchmark
 ```
 
-It writes one per-step CSV per grid and appends aggregate rows to `benchmarks/benchmark_summary.csv`. The most recent measured baseline should be read from that CSV rather than copied into documentation, because timings depend on CPU, compiler, build type, and operating-system load.
+It writes one per-step CSV per grid and appends aggregate rows to `benchmarks/benchmark_summary.csv`. The [final evaluation](zavrsna-evaluacija/README.md) records the reference benchmark separately for each build and machine.
 
-The pressure solve is expected to dominate runtime because each Jacobi iteration scans the fluid cells. Particle-to-grid and grid-to-particle stages scale with particle count. The current implementation is intentionally sequential and contains no OpenMP, SIMD, CUDA, or other parallel optimization.
+The naive build spent most of its CPU time in the pressure solver. The optimized build iterates over the active fluid cells and checks convergence periodically. On the 128×128 reference grid, Jacobi runs on one thread. OpenMP distributes grid-to-particle transfer and advection, and the SIMD builds vectorize several solver and transfer loops. Particle-to-grid accumulation stays serial.
 
 ## Recommended comparison procedure
 

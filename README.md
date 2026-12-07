@@ -11,12 +11,12 @@
 - Adaptive Jacobi solver sa Poisson residual mjerenjem
 - Fluid-air velocity extrapolation
 - Validacija ulaznih parametara
-- CTest correctness testovi i sekvencijalni benchmarki
+- CTest provjere i benchmark četiri režima
 - Referentni benchmark (`--reference`) sa fiksnim seedom i kontrolnim brojevima
 - SFML real-time viewer sa smooth water renderingom
 - Python/Matplotlib alat za CSV analizu i animacije
 
-Serijska i OpenMP varijanta koriste iste izvorne fajlove. OpenMP direktive u simulaciji i solveru aktiviraju se opcijom `USE_OPENMP`; bez nje se petlje izvršavaju serijski. Male mreže i skupovi čestica automatski ostaju serijski kad trošak pokretanja niti nadmašuje korist, a Jacobi pressure solver se paralelizuje tek za dovoljno veliki broj aktivnih ćelija zbog barijere u svakoj iteraciji. G2P i advekcija paralelizovani su po česticama uz SIMD. Rubne zone gravitacije, divergencije i pressure-gradient korekcije odvojene su od unutrašnjih petlji. `particleToGrid` ostaje serijski zbog scatter upisa u zajedničke grid ćelije. Referentni i per-phase benchmark isključuju dijagnostičke redukcije iz mjerenog dijela. CUDA nije uključena.
+Na referentnoj mreži 128×128 OpenMP raspoređuje G2P i RK2 advekciju po česticama. Jacobi iteracije koriste SIMD u SIMD buildu i ostaju na jednoj niti dok je broj aktivnih ćelija ispod 65 536. Time se na malim mrežama izbjegava trošak sinhronizacije između iteracija. P2G akumulacija ostaje serijska. [Rezultati i razlozi za taj izbor](docs/04-Performansa-Evaluacija/zavrsna-evaluacija/README.md)
 
 ## Struktura
 
@@ -26,7 +26,7 @@ src/                     simulacija, solver, benchmark i SFML viewer
 shaders/water.frag       GLSL shader za vodu
 visualization/           Python/Matplotlib vizualizacija
 benchmarks/              benchmark CSV rezultati
-scripts/                 pomoćne skripte (resolve-uprof.ps1 za AMD uProf)
+scripts/                 pokretanje benchmarka i obrada AMD uProf izvještaja
 docs/                    dokumentacija i analiza performansi
 CMakeLists.txt           CMake konfiguracija
 ```
@@ -36,7 +36,7 @@ CMakeLists.txt           CMake konfiguracija
 - C++17 compiler
 - CMake 3.16 ili noviji
 - SFML 3 za real-time viewer
-- Python, NumPy i Matplotlib za CSV vizualizaciju
+- Python 3 i Ninja za poređenje buildova. NumPy i Matplotlib služe za vizualizaciju čestica.
 
 Na Windowsu se koristi MSYS2 UCRT64 toolchain. SFML paket je:
 
@@ -57,35 +57,22 @@ cmake -S . -B build -G "MinGW Makefiles" `
 cmake --build build --parallel 2
 ```
 
-Zadani build je `RelWithDebInfo` (`-O2 -g -DNDEBUG -fno-omit-frame-pointer`), pa nije potrebno zadavati `-DCMAKE_BUILD_TYPE`. U ispisu konfiguracije treba pisati `Build type: RelWithDebInfo`. Ako se `-DCMAKE_BUILD_TYPE` ipak zada, zadana vrijednost se pregazi, pa se mjerenja i profiliranje ne bi radili na istom buildu kao kod ostalih članova tima.
+Redovni build je podrazumijevano `RelWithDebInfo` (`-O2 -g -DNDEBUG -fno-omit-frame-pointer`). Za mjerenja iz završne evaluacije koristi konfiguracije ispod.
 
 Ako SFML nije pronađen, CMake i dalje može izgraditi `fluid_sim`, ali neće kreirati `fluid_viewer` target.
 
 ## CMake opcije
 
-Sve opcije su isključene po zadanom. Uključuju se pri konfiguraciji, npr. `-DUSE_OPENMP=ON`, a `build` folder je najbolje obrisati pri promjeni opcija.
+Za ponovljivo poređenje GCC ili Clang buildova koristi `FLUID_BENCHMARK_MODE`. Svaki režim gradi se u svom direktoriju. Isti režimi koriste `-O3 -march=native -ffp-contract=off`.
 
-| Opcija | Šta radi | Napomena |
+| Režim | Broj niti | Vektorizacija |
 |---|---|---|
-| `USE_OPENMP` | Povezuje OpenMP i aktivira `#pragma omp` direktive | Isključeno po zadanom. Sa `OMP_NUM_THREADS=1` izvršava se s jednom niti; za čisti serijski build ostavi `USE_OPENMP=OFF`. |
-| `USE_NATIVE` | Dodaje `-O3 -march=native -ffp-contract=off` za GCC/Clang | Isključeno po zadanom. Target-specifična optimizacija za lokalni CPU; FMA kontrakcija je isključena da bi kontrolni brojevi ostali stabilni. |
-| `USE_GPROF` | Dodaje `-pg` | Sama opcija nije testirana. Ručni `-pg` build na MinGW-u daje prazan gprof profil, pa se za profiliranje koristi AMD uProf (vidi `docs/04-Performansa-Evaluacija/01-Profiliranje-i-specifikacije.md`). |
+| `sequential` | Jedna | Isključene SIMD direktive i automatska vektorizacija |
+| `simd` | Jedna | `-fopenmp-simd` i automatska vektorizacija |
+| `openmp` | `OMP_NUM_THREADS` | Isključene SIMD direktive i automatska vektorizacija |
+| `openmp-simd` | `OMP_NUM_THREADS` | OpenMP i SIMD |
 
-Za OpenMP build koristi odvojen build folder kako bi serijska konfiguracija ostala sačuvana:
-
-```powershell
-cmake -S . -B build-openmp -G "MinGW Makefiles" `
-  -DCMAKE_CXX_COMPILER="C:\msys64\ucrt64\bin\g++.exe" `
-  -DCMAKE_MAKE_PROGRAM="C:\msys64\ucrt64\bin\mingw32-make.exe" `
-  -DCMAKE_PREFIX_PATH="C:\msys64\ucrt64" `
-  -DUSE_OPENMP=ON -DUSE_NATIVE=ON
-cmake --build build-openmp --parallel 2
-
-$env:OMP_NUM_THREADS = "4"
-.\build-openmp\fluid_sim.exe --no-output --steps 200 --seed 42
-```
-
-Postavi `OMP_NUM_THREADS` na `1`, `2`, `4` ili `8` za broj niti. Promjena broja niti ne zahtijeva ponovno kompajliranje. Za istovremeno pokretanje serijskog slučaja koristi serijski build (`USE_OPENMP=OFF`) ili postavi `OMP_NUM_THREADS=1` u OpenMP buildu.
+Prazan režim koristi redovne opcije `USE_OPENMP`, `USE_NATIVE` i `USE_GPROF`. Sve tri opcije su tada podrazumijevano isključene. `BUILD_SFML_VIEWER` upravlja izgradnjom vizualizatora.
 
 ## Testovi
 
@@ -143,30 +130,38 @@ Simulacija sa CSV frameovima:
 
 Novi run briše samo stare `particles_*.csv` fajlove u izabranom output direktoriju. Za 500 koraka sa intervalom 10 očekuje se 51 frame.
 
-## Benchmark
+## Ponovljiva mjerenja
 
-```powershell
-./build/fluid_sim.exe --benchmark
-```
+Iz korijena repozitorija pokreni skriptu. Na Windowsu koristi MSYS2 UCRT64 terminal ili u PowerShellu dodaj UCRT64 `bin` u `PATH`. GCC mora imati odgovarajući OpenMP runtime. Za MSYS2 UCRT64 to je paket `mingw-w64-ucrt-x86_64-libgomp`.
 
-Rezultati se upisuju u:
+~~~powershell
+$env:Path = "C:/msys64/ucrt64/bin;" + $env:Path
+py -3 scripts/benchmark-modes.py --machine R2 --cpu "AMD Ryzen 5 3500U"
+~~~
 
-- `benchmarks/bench_64x64.csv`
-- `benchmarks/bench_128x128.csv`
-- `benchmarks/bench_256x256.csv`
-- `benchmarks/benchmark_summary.csv`
+Na Linuxu istu komandu pokreni s `python3`, odgovarajućom oznakom računara i njegovim modelom procesora. Zadane mreže su 64×64, 128×128 i 256×256, uz 200 koraka i seed 42. OpenMP se mjeri s 1, 2, 4 i 8 niti. Svaka konfiguracija ima tri serije po pet ponavljanja. Skripta gradi četiri režima, pokreće testove i prekida mjerenje ako kontrolni brojevi ili veličina OpenMP tima odstupaju. Mjerenje samo jedne mreže možeš pokrenuti opcijom `--sizes 128`. Opcija `--output` bira novi direktorij za svako pokretanje.
 
-Benchmark mjeri particle-to-grid, gravity, pressure solve, grid-to-particle i advekciju. SFML rendering nije uključen.
+Ako je odgovarajući UCRT64 `libgomp` paket raspakovan zasebno, dodaj `--openmp-root "C:/putanja/do/ucrt64"` gdje su njegovi direktoriji `bin` i `lib`.
 
-### Referentni benchmark
+U `output/bench-R2/` skripta sprema `reference-all.csv` s pojedinačnim serijama i `summary.csv` s medijanima, rasponima i ubrzanjima. `pressure-study.csv` čuva numerički eksperiment sa 100, 200 i 400 Jacobi iteracija. Tu su i logovi builda, vektorizacije i testova.
 
-Referentni benchmark služi za poređenje verzija koda (v0, v1, v2...). Mreža je 128x128, 200 koraka, seed 42, 13137 čestica, a vrijeme je medijan od 5 ponavljanja:
+Za ručni build i jedno referentno mjerenje:
 
-```powershell
-./build/fluid_sim.exe --reference --version v0-naive --repeats 5
-```
+~~~powershell
+cmake -S . -B build-simd -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DFLUID_BENCHMARK_MODE=simd
+cmake --build build-simd
+./build-simd/fluid_sim.exe --reference --nx 128 --ny 128 --repeats 5 --version simd --reference-csv output/simd-R2.csv
+./build-simd/fluid_sim.exe --pressure-study output/pressure-study-R2.csv
+~~~
 
-Ispiše se rezultat i jedan red se dopisuje u `benchmarks/reference.csv`. Ispiše se i kontrolni broj (prosječna pozicija čestica i kineticka energija). Sekvencijalne verzije moraju dati iste kontrolne brojeve kao v0, a paralelne smiju imati malo odstupanje. Pravila mjerenja (punjač, zatvoreni programi, pauziran OneDrive), tabela rezultata i imena grana i tagova su u `docs/04-Performansa-Evaluacija/`.
+`--reference` mjeri cijelu simulaciju bez prikaza, inicijalizacije i dijagnostičkih redukcija. Za mjerenje pojedinih faza koristi `--timed` ili `--benchmark`. Njihova vremena nisu direktno zamjenjiva s referentnim mjerenjem.
+
+## Rezultati i dokazi
+
+- [Završna evaluacija, graf i postavke builda](docs/04-Performansa-Evaluacija/zavrsna-evaluacija/README.md)
+- [Profil v0 i v1 na R2](docs/04-Performansa-Evaluacija/profili/dan-4-v1/poredjenje-hotspots.png)
+- [Validacija v2 i raniji rezultati Dana 5](docs/04-Performansa-Evaluacija/dan-5/README.md)
+- [Historijske tabele i rezultati eksperimenata](docs/04-Performansa-Evaluacija/02-Tabela-rezultata.md)
 
 ## Python vizualizacija
 
@@ -183,4 +178,4 @@ python visualization/visualize.py --dir output --save animation.gif --fps 30
 - Jacobi solver može zahtijevati više iteracija na većim mrežama.
 - Refrakcija i refleksija su 2D vizuelne aproksimacije.
 - Nema viskoznosti, surface tension modela ni 3D proširenja.
-- Implementacija je namjerno sekvencijalna radi budućeg poređenja optimizacija.
+- P2G akumulacija i Jacobi na manjim mrežama izvršavaju se sekvencijalno.

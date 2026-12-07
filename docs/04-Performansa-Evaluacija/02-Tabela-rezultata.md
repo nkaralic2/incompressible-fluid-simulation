@@ -1,16 +1,16 @@
 # Tabela rezultata
 
-Dan 1, Osoba D. Ovdje se bilježi svaka verzija koda, njen ms/korak i ubrzanje u odnosu na v0.
+Ovdje su historijski rezultati po danima. [Završna evaluacija](zavrsna-evaluacija/README.md) daje uporediva mjerenja s tačnim commitom, računarom i build postavkama.
 
 ## Kako se dobije red u tabeli
 
 Referentni benchmark (fiksni seed 42, mreža 128x128, 200 koraka, isti broj čestica) pokreće se ovako, iz korijena projekta:
 
 ```powershell
-./build/fluid_sim.exe --reference --version v0-naive --repeats 5
+./build/fluid_sim.exe --reference --version test-build --repeats 5 --reference-csv output/reference-R2.csv
 ```
 
-Program ispiše rezultat i dopiše jedan red u `benchmarks/reference.csv`:
+Program ispiše rezultat i dopiše jedan red u zadani CSV:
 
 ```
 verzija,broj_niti,ukupno_ms,ms_po_koraku,broj_cestica,koraka,mreza,ponavljanja,prosj_x,prosj_y,kineticka_energija
@@ -44,14 +44,10 @@ Ubrzanje se računa samo između mjerenja **na istom računaru** (R1 do R4, vidi
 | v2-omp-advekcija | `4ee838f` | R1 | 1 | 1.463 | 292.500 | 3.17x | identicni v0 | Advekcija: parallel for po cesticama; faza Advection+Coll 157.9 ms |
 | v2-omp-advekcija | `4ee838f` | R1 | 2 | 2.688 | 537.661 | 1.72x | identicni v0 | Advection+Coll 97.2 ms (1.62x); ukupno sporije zbog pressure solvera |
 | v2-omp-advekcija | `4ee838f` | R1 | 4 | 3.947 | 789.386 | 1.17x | identicni v0 | Advection+Coll 66.7 ms (2.37x; ukljucuje sekvencijalni handleCollisions); ukupno sporije zbog pressure solvera |
-| v1-pressure | | | | | | | | |
-| v2-transfer | | | | | | | | |
-| v3-advection | | | | | | | | |
-| v4-openmp | | | | | | | | |
 
 **Napomena uz R1 redove (Dan 5, Osoba B):** faza Grid-to-Particle: 33.2 ms (1 nit) -> 18.7 ms (4 niti), 1.7x. Ukupno vrijeme s vise niti je sporije jer pressure solve pri 4 niti trosi 740 ms naspram 130 ms s jednom niti (--timed). Isprobano i odbaceno: particleToGrid s kopijom mreze po niti (54.3 ms sekvencijalno, 64.1 ms s 2 niti, 74.9 ms s 4 niti, uz promijenjene kontrolne brojeve s 2 i 4 niti, zbog redoslijeda sabiranja).
 
-Svaki novi red: jedan git tag, jedna promjena, jedno mjerenje.
+Stariji `benchmarks/reference.csv` čuva sirove eksperimente. Za neke redove nedostaju podaci o računaru ili buildu, a traženi broj niti u imenu može se razlikovati od zabilježenog `broj_niti`. Završni CSV-ovi vode rezultate po računaru.
 
 **Napomena uz v0-naive:** službeno mjerenje 2.12.2026 na R1, na punjaču, zatvoreni programi, OneDrive pauziran. Medijan od 5 ponavljanja 926.043 ms (min 910.695, max 962.596). Kontrolni brojevi: `prosj_x` 1.821539885, `prosj_y` 0.077361223, `kineticka_energija` 507.133683767 (identični probnim pokretanjima). Broj čestica 13137.
 
@@ -247,7 +243,7 @@ uProf je snimao kopije izvršnih fajlova bez debug simbola jer izvoz detaljnog i
 
 Napomena uz Dan 5 (Osoba B): particleToGrid je isproban na oba nacina iz plana i ostaje sekvencijalan. Kopija mreze po niti: 64.1 ms (2 niti), 74.9 ms (4 niti). omp atomic: 118.4 ms (1 nit), 128.6 ms (2 niti), 130.2 ms (4 niti), naspram oko 55 ms sekvencijalno. Obje varijante mijenjaju kontrolni broj s 2 i 4 niti (atomic: 401.43 i 404.00, kopija: 372.5 i 447.4 umjesto 507.133684) zbog redoslijeda sabiranja.
 
-Eksperiment (lokalno, nije u mainu): kad je pressure solver sekvencijalan, a ostale faze paralelne, ukupno vrijeme je 306.1 ms (1 nit), 233.5 ms (2 niti) i 220.4 ms (4 niti), kontrolni broj 507.133684. To je oko 1.26x brze od obicnog sekvencijalnog builda (277.147 ms). Pressure solver s vise niti trenutno ponistava ubrzanje ostalih faza, uzrok nije utvrdjen.
+U ranijem lokalnom eksperimentu sa sekvencijalnim solverom pritiska i paralelnim ostalim fazama ukupno vrijeme bilo je 306.1 ms (1 nit), 233.5 ms (2 niti) i 220.4 ms (4 niti), uz kinetičku energiju 507.133684. Verzija sa 4 niti bila je oko 1.26× brža od tadašnjeg sekvencijalnog builda (277.147 ms). Odluka o grananju solvera prema veličini mreže opisana je u [završnoj evaluaciji](zavrsna-evaluacija/README.md).
 
 ## Dan 5 — mjerenja za R2
 

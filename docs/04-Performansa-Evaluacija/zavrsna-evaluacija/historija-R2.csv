@@ -1,0 +1,13 @@
+racunar,cpu,kompajler,commit,build,seed,serija,dijagnostika,verzija,broj_niti,ukupno_ms,ms_po_koraku,broj_cestica,koraka,mreza,ponavljanja,prosj_x,prosj_y,kineticka_energija
+R2,AMD Ryzen 5 3500U,GCC 16.2.0,a1865ad,RelWithDebInfo -O2,42,1,izvorna,v0-naive,1,1394.206,6.971,13137,200,128x128,5,1.821539885,0.077361223,507.133683767
+R2,AMD Ryzen 5 3500U,GCC 16.2.0,0f63305,RelWithDebInfo -O2,42,1,izvorna,v1-sequential,1,462.521,2.313,13137,200,128x128,5,1.821539885,0.077361223,507.133683767
+R2,AMD Ryzen 5 3500U,GCC 16.2.0,7cfe8bc,RelWithDebInfo -O2,42,1,izvorna,v2-sequential,1,460.846,2.304,13137,200,128x128,5,1.821539885,0.077361223,507.133683767
+R2,AMD Ryzen 5 3500U,GCC 16.2.0,fa61bb3,RelWithDebInfo -O3 -march=native -ffp-contract=off -fopenmp,42,1,iskljucena,openmp-simd-4t,4,302.399,1.512,13137,200,128x128,5,1.821539885,0.077361223,507.133683767
+R2,AMD Ryzen 5 3500U,GCC 16.2.0,fa61bb3,RelWithDebInfo -O3 -march=native -ffp-contract=off -fopenmp,42,2,iskljucena,openmp-simd-4t,4,285.382,1.427,13137,200,128x128,5,1.821539885,0.077361223,507.133683767
+R2,AMD Ryzen 5 3500U,GCC 16.2.0,7cfe8bc,RelWithDebInfo -O2,42,2,izvorna,v2-sequential,1,442.456,2.212,13137,200,128x128,5,1.821539885,0.077361223,507.133683767
+R2,AMD Ryzen 5 3500U,GCC 16.2.0,0f63305,RelWithDebInfo -O2,42,2,izvorna,v1-sequential,1,465.938,2.330,13137,200,128x128,5,1.821539885,0.077361223,507.133683767
+R2,AMD Ryzen 5 3500U,GCC 16.2.0,a1865ad,RelWithDebInfo -O2,42,2,izvorna,v0-naive,1,1369.343,6.847,13137,200,128x128,5,1.821539885,0.077361223,507.133683767
+R2,AMD Ryzen 5 3500U,GCC 16.2.0,7cfe8bc,RelWithDebInfo -O2,42,3,izvorna,v2-sequential,1,425.822,2.129,13137,200,128x128,5,1.821539885,0.077361223,507.133683767
+R2,AMD Ryzen 5 3500U,GCC 16.2.0,fa61bb3,RelWithDebInfo -O3 -march=native -ffp-contract=off -fopenmp,42,3,iskljucena,openmp-simd-4t,4,299.457,1.497,13137,200,128x128,5,1.821539885,0.077361223,507.133683767
+R2,AMD Ryzen 5 3500U,GCC 16.2.0,a1865ad,RelWithDebInfo -O2,42,3,izvorna,v0-naive,1,1507.230,7.536,13137,200,128x128,5,1.821539885,0.077361223,507.133683767
+R2,AMD Ryzen 5 3500U,GCC 16.2.0,0f63305,RelWithDebInfo -O2,42,3,izvorna,v1-sequential,1,458.324,2.292,13137,200,128x128,5,1.821539885,0.077361223,507.133683767

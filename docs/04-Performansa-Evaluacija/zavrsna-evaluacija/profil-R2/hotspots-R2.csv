@@ -1,0 +1,11 @@
+funkcija,medijan_udjela_pct,min_udjela_pct,max_udjela_pct,sesije
+FLIPSimulator::updateParticlePositions(float) [clone ._omp_fn.0],55.58,54.2,57.78,3
+FLIPSimulator::particleToGrid(),14.87,12.59,15.34,3
+FLIPSimulator::gridToParticle() [clone ._omp_fn.0],9.0,8.7,10.92,3
+"PressureSolver::solve(Grid&, float) const",8.82,8.22,10.0,3
+"FLIPSimulator::extrapolateFaces(std::vector<float, std::allocator<float> >&, std::vector<float, std::allocator<float> > const&, int, int, int) [clone .constprop.0]",3.33,2.73,3.52,3
+FLIPSimulator::updateCellTypes(),2.22,1.47,3.33,3
+"PressureSolver::applyPressureGradient(Grid&, float) const",0.56,0.39,1.05,3
+"int& std::vector<int, std::allocator<int> >::emplace_back<int>(int&&) [clone .isra.0]",0.56,0,0.59,3
+PressureSolver::computeDivergence(Grid&) const,0.39,0.37,0.63,3
+FLIPSimulator::applyGravity(float),0.2,0.19,0.21,3

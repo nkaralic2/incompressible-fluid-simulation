@@ -1,0 +1,12 @@
+R2 / e90b1cf / GCC 16.2.0
+
+openmp-1t: 11/11 tests passed / Fluid at rest preserves particle positions and zero velocities: PASS
+openmp-2t: 11/11 tests passed / Fluid at rest preserves particle positions and zero velocities: PASS
+openmp-4t: 11/11 tests passed / Fluid at rest preserves particle positions and zero velocities: PASS
+openmp-8t: 11/11 tests passed / Fluid at rest preserves particle positions and zero velocities: PASS
+openmp-simd-1t: 11/11 tests passed / Fluid at rest preserves particle positions and zero velocities: PASS
+openmp-simd-2t: 11/11 tests passed / Fluid at rest preserves particle positions and zero velocities: PASS
+openmp-simd-4t: 11/11 tests passed / Fluid at rest preserves particle positions and zero velocities: PASS
+openmp-simd-8t: 11/11 tests passed / Fluid at rest preserves particle positions and zero velocities: PASS
+sequential-1t: 11/11 tests passed / Fluid at rest preserves particle positions and zero velocities: PASS
+simd-1t: 11/11 tests passed / Fluid at rest preserves particle positions and zero velocities: PASS

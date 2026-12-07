@@ -36,8 +36,6 @@ Osnovni koraci simulacije uključuju:
 
 Navedene implementacije koristit ćemo kao reference za razumijevanje algoritma i provjeru vlastitog pristupa.
 
-Prvo razvijamo sekvencijalnu C++ implementaciju, koja će predstavljati osnovu za poređenje performansi.
+Početna sekvencijalna implementacija označena je tagom `v0-naive`. Nakon analize profila optimizovani su solver, transferi i baferi. Druga sekvencijalna runda uklonila je suvišne prolaze kroz mrežu i smanjila trošak graničnih uslova.
 
-Nakon provjere numeričke ispravnosti planiramo implementirati SIMD vektorizaciju, OpenMP paralelizaciju i njihovu kombinaciju.
-
-Cilj je analizirati vrijeme izvršavanja, ostvareno ubrzanje i efikasnost različitih implementacija pri jednakim početnim uslovima simulacije.
+Projekat ima sekvencijalnu, SIMD, OpenMP i kombinovanu konfiguraciju. [Završna evaluacija](../04-Performansa-Evaluacija/zavrsna-evaluacija/README.md) dokumentuje provjeru ispravnosti, skaliranje po nitima, izvještaje kompajlera i hotspot profile.

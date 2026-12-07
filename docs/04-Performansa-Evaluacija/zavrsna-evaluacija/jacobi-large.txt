@@ -1,0 +1,6 @@
+Mreza: 384x384
+Aktivne celije: 145924
+Niti: 1 i 4
+Iteracije: 100, 100
+Rezidual: 0.473487854, 0.473487854
+Identicna polja pritiska i brzine: DA
