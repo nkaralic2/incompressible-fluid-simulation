@@ -20,9 +20,40 @@
 #include <stdexcept>
 #include <filesystem>
 
+#ifdef _OPENMP
+#include <omp.h>
+#endif
+
 namespace {
 
 namespace fs = std::filesystem;
+
+#ifdef _OPENMP
+// Grid sweeps need more work to amortize team startup than particle loops.
+constexpr std::size_t kMinParallelGridCells = 262144;
+constexpr int kMinParallelParticles = 4096;
+#endif
+
+bool shouldParallelizeGrid(int nx, int ny) {
+#ifdef _OPENMP
+    return static_cast<std::size_t>(nx) * static_cast<std::size_t>(ny) >=
+               kMinParallelGridCells &&
+           omp_get_max_threads() > 1;
+#else
+    (void)nx;
+    (void)ny;
+    return false;
+#endif
+}
+
+bool shouldParallelizeParticles(int count) {
+#ifdef _OPENMP
+    return count >= kMinParallelParticles && omp_get_max_threads() > 1;
+#else
+    (void)count;
+    return false;
+#endif
+}
 
 SimConfig checkedConfig(const SimConfig& config) {
     std::string error;
@@ -349,14 +380,25 @@ void FLIPSimulator::updateCellTypes() {
     int NX = grid.NX;
     int NY = grid.NY;
 
-    // Reset non-solid cells to AIR
-    #pragma omp parallel for simd collapse(2) schedule(static)
-    for (int j = 0; j < NY; ++j) {
+    auto resetRow = [&](int j) {
+        #pragma omp simd
         for (int i = 0; i < NX; ++i) {
             int idx = grid.cellIndex(i, j);
             if (grid.cellType[idx] != CellType::SOLID) {
                 grid.cellType[idx] = CellType::AIR;
             }
+        }
+    };
+
+    // Reset non-solid cells to AIR.
+    if (shouldParallelizeGrid(NX, NY)) {
+        #pragma omp parallel for schedule(static)
+        for (int j = 0; j < NY; ++j) {
+            resetRow(j);
+        }
+    } else {
+        for (int j = 0; j < NY; ++j) {
+            resetRow(j);
         }
     }
 
@@ -490,8 +532,7 @@ void FLIPSimulator::applyGravity(float dt) {
         }
     }
 
-    #pragma omp parallel for schedule(static)
-    for (int j = 1; j < NY; ++j) {
+    auto applyGravityRow = [&](int j) {
         #pragma omp simd
         for (int i = 1; i < NX - 1; ++i) {
             const int cellBelow = (j - 1) * NX + i;
@@ -500,6 +541,17 @@ void FLIPSimulator::applyGravity(float dt) {
                                (cellTypes[cellAbove] == CellType::FLUID);
             const int face = j * NX + i;
             verticalVelocity[face] += gravityStep * static_cast<float>(apply);
+        }
+    };
+
+    if (shouldParallelizeGrid(NX, NY)) {
+        #pragma omp parallel for schedule(static)
+        for (int j = 1; j < NY; ++j) {
+            applyGravityRow(j);
+        }
+    } else {
+        for (int j = 1; j < NY; ++j) {
+            applyGravityRow(j);
         }
     }
 }
@@ -565,9 +617,7 @@ void FLIPSimulator::gridToParticle() {
     const float* const vPrev = grid.vPrev.data();
     const int numParticles = static_cast<int>(particles.size());
 
-    // Svaka cestica cita mrezu, a pise samo svoju brzinu: nema race conditiona.
-    #pragma omp parallel for simd schedule(static)
-    for (int i = 0; i < numParticles; ++i) {
+    auto updateParticle = [&](int i) {
         Particle& p = particles[i];
 
         // 2 stencila po cestici umjesto 4 punih interpolacija
@@ -584,6 +634,19 @@ void FLIPSimulator::gridToParticle() {
 
         p.vx = (1.0f - alpha) * picVx + alpha * flipVx;
         p.vy = (1.0f - alpha) * picVy + alpha * flipVy;
+    };
+
+    // Each particle reads the grid and writes only its own velocity.
+    if (shouldParallelizeParticles(numParticles)) {
+        #pragma omp parallel for simd schedule(static)
+        for (int i = 0; i < numParticles; ++i) {
+            updateParticle(i);
+        }
+    } else {
+        #pragma omp simd
+        for (int i = 0; i < numParticles; ++i) {
+            updateParticle(i);
+        }
     }
 }
 
@@ -615,9 +678,7 @@ void FLIPSimulator::updateParticlePositions(float dt) {
     const float* const v = grid.v.data();
     const int numParticles = static_cast<int>(particles.size());
 
-    // Svaka cestica cita mrezu, a pise samo sebe: nema race conditiona.
-    #pragma omp parallel for simd schedule(static)
-    for (int k = 0; k < numParticles; ++k) {
+    auto advectParticle = [&](int k) {
         Particle& p = particles[k];
         const float maxSpeed = std::max(std::fabs(p.vx), std::fabs(p.vy));
         const int substeps = std::max(1, static_cast<int>(std::ceil(maxSpeed * dt / halfDx)));
@@ -638,6 +699,19 @@ void FLIPSimulator::updateParticlePositions(float dt) {
             else if (p.x > maxX) { p.x = maxX; p.vx = 0.0f; }
             if (p.y < minY)      { p.y = minY; p.vy = 0.0f; }
             else if (p.y > maxY) { p.y = maxY; p.vy = 0.0f; }
+        }
+    };
+
+    // Each particle reads the grid and writes only itself.
+    if (shouldParallelizeParticles(numParticles)) {
+        #pragma omp parallel for simd schedule(static)
+        for (int k = 0; k < numParticles; ++k) {
+            advectParticle(k);
+        }
+    } else {
+        #pragma omp simd
+        for (int k = 0; k < numParticles; ++k) {
+            advectParticle(k);
         }
     }
 }

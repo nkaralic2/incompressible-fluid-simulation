@@ -1,0 +1,13 @@
+verzija,broj_niti,ukupno_ms,ms_po_koraku
+baseline-no-simd,1,260.524,1.303
+native-no-simd,1,242.245,1.211
+final-simd,1,242.126,1.211
+baseline-no-simd,2,422.891,2.114
+native-no-simd,2,428.452,2.142
+final-simd,2,458.177,2.291
+baseline-no-simd,4,710.284,3.551
+native-no-simd,4,710.362,3.552
+final-simd,4,698.091,3.490
+baseline-no-simd,8,1229.674,6.148
+native-no-simd,8,1207.142,6.036
+final-simd,8,1214.742,6.074
