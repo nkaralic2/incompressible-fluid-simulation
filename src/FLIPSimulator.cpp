@@ -305,8 +305,8 @@ void FLIPSimulator::stepImpl(float dt, Measure measure) {
             divAfterProjection = pressureSolver.computeMaxDivergence(grid);
         }
     });
-    measure(&StepTiming::gridToParticle_ms, [&] { gridToParticle(); });
-    measure(&StepTiming::advection_ms, [&] { updateParticlePositions(dt); });
+    // G2P + advekcija fuzirani u jedan prolaz (advection_ms ostaje 0).
+    measure(&StepTiming::gridToParticle_ms, [&] { gridToParticleAndAdvect(dt); });
 }
 
 void FLIPSimulator::step(float dt) {
@@ -753,6 +753,7 @@ void FLIPSimulator::updateParticlePositions(float dt) {
 
     // Each particle reads the grid and writes only itself.
     if (shouldParallelizeParticles(numParticles)) {
+#ifdef _OPENMP
 #ifdef FLUID_DISABLE_SIMD
         #pragma omp parallel for schedule(static)
 #else
@@ -761,6 +762,11 @@ void FLIPSimulator::updateParticlePositions(float dt) {
         for (int k = 0; k < numParticles; ++k) {
             advectParticle(k);
         }
+#else
+        for (int k = 0; k < numParticles; ++k) {
+            advectParticle(k);
+        }
+#endif
     } else {
 #ifndef FLUID_DISABLE_SIMD
         #pragma omp simd
@@ -769,6 +775,83 @@ void FLIPSimulator::updateParticlePositions(float dt) {
             advectParticle(k);
         }
     }
+}
+
+// ============================================================================
+// STAGES 5+6 fused: G2P + RK2 advection in a single pass over particles
+// ============================================================================
+
+void FLIPSimulator::gridToParticleAndAdvect(float dt) {
+    const float alpha = config.flipAlpha;
+    const float minX = config.cellSize() + config.particleRadius;
+    const float maxX = config.domainWidth - config.cellSize() - config.particleRadius;
+    const float minY = minX;
+    const float maxY = config.domainHeight() - config.cellSize() - config.particleRadius;
+    const float halfDx = 0.5f * grid.dx;
+
+    const float* const u     = grid.u.data();
+    const float* const v     = grid.v.data();
+    const float* const uPrev = grid.uPrev.data();
+    const float* const vPrev = grid.vPrev.data();
+    const int numParticles = static_cast<int>(particles.size());
+
+    auto process = [&](int k) {
+        Particle& p = particles[k];
+
+        // G2P (isti izrazi kao u gridToParticle)
+        const Stencil su = makeUStencil(grid, p.x, p.y);
+        const Stencil sv = makeVStencil(grid, p.x, p.y);
+        const float picVx  = sampleField(u,     su);
+        const float picVy  = sampleField(v,     sv);
+        const float prevVx = sampleField(uPrev, su);
+        const float prevVy = sampleField(vPrev, sv);
+        const float flipVx = p.vx + (picVx - prevVx);
+        const float flipVy = p.vy + (picVy - prevVy);
+        p.vx = (1.0f - alpha) * picVx + alpha * flipVx;
+        p.vy = (1.0f - alpha) * picVy + alpha * flipVy;
+
+        // RK2 advekcija; u podkoraku 0 pozicija se nije promijenila, pa je prvi
+        // uzorak brzine isti kao picVx/picVy.
+        const float maxSpeed = std::max(std::fabs(p.vx), std::fabs(p.vy));
+        const int substeps = std::max(1, static_cast<int>(std::ceil(maxSpeed * dt / halfDx)));
+        const float subDt = dt / static_cast<float>(substeps);
+
+        for (int s = 0; s < substeps; ++s) {
+            const float vx0 = (s == 0) ? picVx : sampleField(u, makeUStencil(grid, p.x, p.y));
+            const float vy0 = (s == 0) ? picVy : sampleField(v, makeVStencil(grid, p.x, p.y));
+            const float mx = std::max(minX, std::min(p.x + 0.5f * subDt * vx0, maxX));
+            const float my = std::max(minY, std::min(p.y + 0.5f * subDt * vy0, maxY));
+            const float vxm = sampleField(u, makeUStencil(grid, mx, my));
+            const float vym = sampleField(v, makeVStencil(grid, mx, my));
+            p.x += subDt * vxm;
+            p.y += subDt * vym;
+            if (p.x < minX)      { p.x = minX; p.vx = 0.0f; }
+            else if (p.x > maxX) { p.x = maxX; p.vx = 0.0f; }
+            if (p.y < minY)      { p.y = minY; p.vy = 0.0f; }
+            else if (p.y > maxY) { p.y = maxY; p.vy = 0.0f; }
+        }
+    };
+
+#ifdef _OPENMP
+    if (shouldParallelizeParticles(numParticles)) {
+#ifdef FLUID_DISABLE_SIMD
+        #pragma omp parallel for schedule(static)
+#else
+        #pragma omp parallel for simd schedule(static)
+#endif
+        for (int k = 0; k < numParticles; ++k) process(k);
+    } else {
+#ifndef FLUID_DISABLE_SIMD
+        #pragma omp simd
+#endif
+        for (int k = 0; k < numParticles; ++k) process(k);
+    }
+#else
+#ifndef FLUID_DISABLE_SIMD
+    #pragma omp simd
+#endif
+    for (int k = 0; k < numParticles; ++k) process(k);
+#endif
 }
 
 // ============================================================================
