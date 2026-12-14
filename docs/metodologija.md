@@ -45,6 +45,7 @@ Skripta gradi režime, pokreće testove i mjeri 64×64, 128×128 i 256×256. Ref
 - **`summary.csv`** sažima tri medijana po konfiguraciji. Ubrzanje prema sekvencijalnom režimu je `T_sekv / T_režim` za istu mrežu. Skaliranje unutar OpenMP režima je `T_1 / T_p`, a efikasnost `(T_1 / T_p) / p`.
 - **`ponavljanja.csv`** bilježi ukupno vrijeme i vrijeme po koraku svakog referentnog ponavljanja. Za isti red s oznakom ponavljanja fazna vremena dolaze iz zasebnog prolaza.
 - **`faze.csv`** sažima vrijeme po koraku i ubrzanje svake faze prema istoj fazi sekvencijalnog režima. Za svaku fazu računa se medijan ponavljanja po seriji, pa medijan tih serija.
+- **`thread-scaling-128-128.png`** prikazuje vrijeme izvršavanja i ubrzanje za fiksnu mrežu 128×128, odnosno fiksnih 13 137 čestica; kratak tekstualni sažetak je u `thread-scaling-128-128-analiza.txt`. Mrežu za graf mijenja `--fixed-grid`, a ta veličina mora biti navedena i u `--sizes`.
 - **`pressure-study.csv`** sadrži divergenciju i rezidual za različite limite iteracija nad istim ulaznim stanjem pritisne projekcije.
 
 Skripta prvo ispisuje svako ponavljanje (`P1`, `P2` itd.) u ms po koraku, uz medijan, minimum i maksimum serije. Na kraju u terminalu ispisuje ukupni pregled i tabelu **VRIJEME PO FAZAMA**. Svaka ćelija fazne tabele prikazuje medijan u ms po koraku i ubrzanje prema istoj fazi sekvencijalnog režima na toj mreži.

@@ -3,6 +3,7 @@
 
 import argparse
 import csv
+import hashlib
 from math import isfinite
 import os
 from pathlib import Path
@@ -10,6 +11,14 @@ import platform
 import re
 from statistics import median
 import subprocess
+
+try:
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+except ImportError:
+    matplotlib = None
+    plt = None
 
 MODES = ("sequential", "simd", "openmp", "openmp-simd")
 CONTROL = ("prosj_x", "prosj_y", "kineticka_energija")
@@ -138,16 +147,114 @@ def print_summary(summary, rows):
               + ', '.join(f'{key}={reference[key]}' for key in CONTROL))
 
 
+def plot_fixed_particle_scaling(summary, rows, output, grid_name):
+    """Plot execution time and speedup for a fixed grid/particle count."""
+    if plt is None:
+        print("Graf nije generisan: Python paket matplotlib nije instaliran.")
+        return
+
+    grid_rows = [row for row in rows if row["mreza"] == grid_name]
+    if not grid_rows:
+        print(f"Graf nije generisan: nema mjerenja za mrezu {grid_name}.")
+        return
+
+    particle_counts = {int(row["broj_cestica"]) for row in grid_rows}
+    if len(particle_counts) != 1:
+        print("Graf nije generisan: broj cestica nije konstantan za odabranu mrezu.")
+        return
+
+    particle_count = next(iter(particle_counts))
+    grid_summary = [row for row in summary if row["mreza"] == grid_name]
+    modes = ("openmp", "openmp-simd")
+
+    fig, (time_axis, speedup_axis) = plt.subplots(
+        2, 1, figsize=(9, 8), sharex=True,
+        gridspec_kw={"height_ratios": [2, 1]}
+    )
+    colors = {"openmp": "#2878b5", "openmp-simd": "#d62728"}
+
+    analysis = []
+    for mode in modes:
+        mode_rows = [row for row in grid_summary if row["varijanta"] == mode]
+        mode_rows.sort(key=lambda row: int(row["niti"]))
+        if not mode_rows:
+            continue
+
+        threads = [int(row["niti"]) for row in mode_rows]
+        elapsed = [float(row["medijan_ms_po_koraku"]) for row in mode_rows]
+        speedup = [float(row["skaliranje_prema_istoj_varijanti_1t"]) for row in mode_rows]
+
+        time_axis.plot(threads, elapsed, marker="o", linewidth=2,
+                       color=colors[mode], label=mode)
+        speedup_axis.plot(threads, speedup, marker="o", linewidth=2,
+                          color=colors[mode], label=mode)
+
+        best = max(range(len(mode_rows)), key=lambda i: speedup[i])
+        fastest = min(range(len(mode_rows)), key=lambda i: elapsed[i])
+        analysis.append(
+            f"{mode}: najbrze {elapsed[fastest]:.3f} ms/korak pri "
+            f"{threads[fastest]} nitima; maksimalno skaliranje "
+            f"{speedup[best]:.2f}x pri {threads[best]} nitima."
+        )
+
+    time_axis.set_ylabel("Vrijeme izvrsavanja (ms/korak)")
+    time_axis.set_title(
+        f"Skaliranje po broju niti — mreza {grid_name}, {particle_count} cestica"
+    )
+    time_axis.grid(True, alpha=0.25)
+    time_axis.legend()
+
+    speedup_axis.set_xlabel("Broj niti")
+    speedup_axis.set_ylabel("Ubrzanje")
+    speedup_axis.axhline(1.0, color="#777777", linestyle="--", linewidth=1)
+    speedup_axis.grid(True, alpha=0.25)
+    speedup_axis.set_xticks(sorted({int(row["niti"]) for row in grid_summary}))
+
+    fig.tight_layout()
+    image_path = output / f"thread-scaling-{grid_name.replace('x', '-')}.png"
+    fig.savefig(image_path, dpi=160, bbox_inches="tight")
+    plt.close(fig)
+
+    report_path = output / f"thread-scaling-{grid_name.replace('x', '-')}-analiza.txt"
+    report_path.write_text(
+        "\n".join([
+            f"Mreza: {grid_name}",
+            f"Broj cestica: {particle_count}",
+            "Mjereno uz isti seed, isti broj koraka i isti ulaz.",
+            "",
+            *analysis,
+        ]),
+        encoding="utf-8",
+    )
+    print(f"\nGraf skaliranja: {image_path}")
+    print(f"Kratka analiza: {report_path}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--machine", required=True, help="Machine label for CSV results, e.g. R2")
     parser.add_argument("--cpu", default=platform.processor(), help="CPU model to record")
-    parser.add_argument("--compiler", default="g++", help="C++ compiler executable")
+    default_windows_compiler = (
+        r"C:\msys64\ucrt64\bin\g++.exe"
+        if os.name == "nt" and Path(r"C:\msys64\ucrt64\bin\g++.exe").is_file()
+        else "g++"
+    )
+    default_windows_openmp_root = (
+        Path(r"C:\msys64\ucrt64")
+        if os.name == "nt"
+        and (Path(r"C:\msys64\ucrt64\bin\libgomp-1.dll").is_file())
+        and (Path(r"C:\msys64\ucrt64\lib\libgomp.dll.a").is_file())
+        else None
+    )
+    parser.add_argument("--compiler", default=default_windows_compiler, help="C++ compiler executable")
     parser.add_argument("--generator", default="Ninja", help="Single-configuration CMake generator")
-    parser.add_argument("--openmp-root", type=Path, help="Matching MSYS2 UCRT64 libgomp package root")
+    parser.add_argument("--openmp-root", type=Path, default=default_windows_openmp_root,
+                        help="Matching MSYS2 UCRT64 libgomp package root")
     parser.add_argument("--output", type=Path, help="New directory for local build and measurement files")
     parser.add_argument("--sizes", type=int, nargs="+", default=[64, 128, 256])
     parser.add_argument("--threads", type=int, nargs="+", default=[1, 2, 4, 8])
+    parser.add_argument("--fixed-grid", type=int, default=128,
+                        help="Kvadratna mreza za graf sa fiksnim brojem cestica")
     parser.add_argument("--series", type=int, default=3)
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--jobs", type=int, default=4)
@@ -155,12 +262,13 @@ def main():
     if (args.series < 1 or args.repeats < 1 or args.jobs < 1
             or any(size < 4 for size in args.sizes)
             or len(set(args.sizes)) != len(args.sizes)
+            or args.fixed_grid not in args.sizes
             or 1 not in args.threads or any(n < 1 for n in args.threads)
             or len(set(args.threads)) != len(args.threads)):
         parser.error("Use unique grid sizes >= 4 and positive thread counts including 1.")
 
     output = (args.output or ROOT / "output" / f"bench-{args.machine}").resolve()
-    output.mkdir(parents=True)
+    output.mkdir(parents=True, exist_ok=True)
     revision = git("rev-parse", "HEAD")
     dirty = bool(git("status", "--porcelain", "--untracked-files=no"))
     env = {key: value for key, value in os.environ.items() if not key.startswith(("OMP_", "GOMP_"))}
@@ -169,6 +277,8 @@ def main():
         args.openmp_root = args.openmp_root.resolve()
         env["PATH"] = str(args.openmp_root / "bin") + os.pathsep + env["PATH"]
     compiler = run([args.compiler, "--version"], ROOT, env, output / "compiler.txt").splitlines()[0]
+    compiler_path = str(Path(args.compiler).resolve()).lower()
+    compiler_tag = hashlib.sha256(compiler_path.encode("utf-8")).hexdigest()[:8]
     versions = {
         "sequential": "no OpenMP, auto-vectorization off",
         "simd": "OpenMP SIMD directives and auto-vectorization, no OpenMP runtime",
@@ -178,17 +288,27 @@ def main():
 
     executables = {}
     for mode in MODES:
-        build = output / f"build-{mode}"
+        build = output / f"build-{mode}-{compiler_tag}"
         flags = ["-DCMAKE_CXX_FLAGS=-fopt-info-vec-optimized" if "g++" in compiler
                  or "GCC" in compiler else "-DCMAKE_CXX_FLAGS=-Rpass=loop-vectorize"]
         if args.openmp_root and mode.startswith("openmp"):
             lib = args.openmp_root / "lib"
             flags += [f"-DCMAKE_EXE_LINKER_FLAGS=-L{lib.as_posix()}",
                       f"-DOpenMP_gomp_LIBRARY={lib.as_posix()}/libgomp.dll.a"]
-        run(["cmake", "-S", str(ROOT), "-B", str(build), "-G", args.generator,
+        configure_log = run(
+            ["cmake", "-S", str(ROOT), "-B", str(build), "-G", args.generator,
              f"-DCMAKE_CXX_COMPILER={args.compiler}", "-DCMAKE_BUILD_TYPE=RelWithDebInfo",
              f"-DFLUID_BENCHMARK_MODE={mode}", "-DBUILD_SFML_VIEWER=OFF", *flags],
             ROOT, env, output / f"configure-{mode}.txt")
+        expected_openmp = "ON" if mode.startswith("openmp") else "OFF"
+        configured_openmp = re.findall(
+            r"^-- USE_OPENMP: (ON|OFF)$", configure_log, flags=re.MULTILINE
+        )
+        if not configured_openmp or configured_openmp[-1] != expected_openmp:
+            raise RuntimeError(
+                f"CMake configured {mode} with USE_OPENMP other than {expected_openmp}. "
+                f"See {output / f'configure-{mode}.txt'}"
+            )
         run(["cmake", "--build", str(build), "--parallel", str(args.jobs)],
             ROOT, env, output / f"build-{mode}.txt")
         suffix = ".exe" if os.name == "nt" else ""
@@ -215,6 +335,8 @@ def main():
                 stem = f"{size}x{size}-{mode}-{requested}t-{series}"
                 path = output / f"{stem}.csv"
                 detail_path = output / f"{stem}-ponavljanja.csv"
+                if path.exists():
+                    path.unlink()
                 log = run([executables[mode], "--reference", "--nx", str(size), "--ny", str(size),
                            "--version", mode, "--repeats", str(args.repeats), "--reference-csv", path,
                            "--reference-details", detail_path],
@@ -266,6 +388,9 @@ def main():
     write_csv(output / "faze.csv", phase_summary)
     print_summary(summary, rows)
     print_phase_summary(phase_summary)
+    plot_fixed_particle_scaling(
+        summary, rows, output, f"{args.fixed_grid}x{args.fixed_grid}"
+    )
     print(f'\nPojedinacne serije: {output / "reference-all.csv"}')
     print(f'Pojedinacna ponavljanja: {output / "ponavljanja.csv"}')
     print(f'Sazetak: {output / "summary.csv"}')
