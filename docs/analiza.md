@@ -1,5 +1,3 @@
-# Izvještaj: Eksperiment B, uticaj veličine mreže na performanse 2D FLIP simulacije
-
 ## 1. Cilj
 
 Cilj eksperimenta je ispitati kako veličina računske mreže utiče na vrijeme izvršavanja jednog koraka simulacije i na ubrzanje koje donose OpenMP paralelizacija i SIMD vektorizacija. Broj niti u paralelnim režimima je fiksiran (4), a mijenja se veličina mreže: 64×64, 128×128 i 256×256.
