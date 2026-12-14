@@ -28,6 +28,7 @@
  *   v(i,j) -= (dt / (ρ * dx)) * (p(i,j) - p(i,j-1))
  */
 
+#include "LoopSchedule.hpp"
 #include "PressureSolver.hpp"
 
 #include <cmath>
@@ -135,7 +136,7 @@ void PressureSolver::computeDivergence(Grid& grid) const {
     };
 
     if (shouldParallelizeGrid(NX, NY)) {
-        #pragma omp parallel for schedule(static)
+        #pragma omp parallel for FLUID_LOOP_SCHEDULE
         for (int j = 1; j < NY - 1; ++j) {
             computeRow(j);
         }
@@ -209,9 +210,9 @@ void PressureSolver::solve(Grid& grid, float dt) const {
 
             for (int iter = 0; iter < maxIterations; ++iter) {
 #ifdef FLUID_DISABLE_SIMD
-                #pragma omp for schedule(static)
+                #pragma omp for FLUID_LOOP_SCHEDULE
 #else
-                #pragma omp for simd schedule(static)
+                #pragma omp for simd FLUID_LOOP_SCHEDULE
 #endif
                 for (int k = 0; k < count; ++k) {
                     int idx = fluidIdx[k];
@@ -228,9 +229,9 @@ void PressureSolver::solve(Grid& grid, float dt) const {
                     }   // barijera: reset je gotov prije redukcije
 
 #ifdef FLUID_DISABLE_SIMD
-                    #pragma omp for schedule(static) reduction(max:maxDelta,maxP,maxRes,maxRhs)
+                    #pragma omp for FLUID_LOOP_SCHEDULE reduction(max:maxDelta,maxP,maxRes,maxRhs)
 #else
-                    #pragma omp for simd schedule(static) reduction(max:maxDelta,maxP,maxRes,maxRhs)
+                    #pragma omp for simd FLUID_LOOP_SCHEDULE reduction(max:maxDelta,maxP,maxRes,maxRhs)
 #endif
                     for (int k = 0; k < count; ++k) {
                         int idx = fluidIdx[k];
@@ -395,7 +396,7 @@ void PressureSolver::applyPressureGradient(Grid& grid, float dt) const {
     };
 
     if (shouldParallelizeGrid(NX, NY)) {
-        #pragma omp parallel for schedule(static)
+        #pragma omp parallel for FLUID_LOOP_SCHEDULE
         for (int j = 2; j < NY - 2; ++j) {
             correctURow(j);
         }
@@ -439,7 +440,7 @@ void PressureSolver::applyPressureGradient(Grid& grid, float dt) const {
     };
 
     if (shouldParallelizeGrid(NX, NY)) {
-        #pragma omp parallel for schedule(static)
+        #pragma omp parallel for FLUID_LOOP_SCHEDULE
         for (int j = 2; j < NY - 1; ++j) {
             correctVRow(j);
         }
@@ -461,9 +462,9 @@ float PressureSolver::computeMaxDivergence(const Grid& grid) const {
 
     if (shouldParallelizeGrid(NX, NY)) {
 #ifdef FLUID_DISABLE_SIMD
-        #pragma omp parallel for schedule(static) reduction(max:maxDiv)
+        #pragma omp parallel for FLUID_LOOP_SCHEDULE reduction(max:maxDiv)
 #else
-        #pragma omp parallel for simd schedule(static) reduction(max:maxDiv)
+        #pragma omp parallel for simd FLUID_LOOP_SCHEDULE reduction(max:maxDiv)
 #endif
         for (int idx = 0; idx < NX * NY; ++idx) {
             if (grid.cellType[idx] == CellType::FLUID) {
@@ -493,9 +494,9 @@ float PressureSolver::computeAvgDivergence(const Grid& grid) const {
 
     if (shouldParallelizeGrid(NX, NY)) {
 #ifdef FLUID_DISABLE_SIMD
-        #pragma omp parallel for schedule(static) reduction(+:sumDiv,count)
+        #pragma omp parallel for FLUID_LOOP_SCHEDULE reduction(+:sumDiv,count)
 #else
-        #pragma omp parallel for simd schedule(static) reduction(+:sumDiv,count)
+        #pragma omp parallel for simd FLUID_LOOP_SCHEDULE reduction(+:sumDiv,count)
 #endif
         for (int idx = 0; idx < NX * NY; ++idx) {
             if (grid.cellType[idx] == CellType::FLUID) {

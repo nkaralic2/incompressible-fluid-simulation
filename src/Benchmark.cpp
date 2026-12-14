@@ -206,6 +206,19 @@ SimConfig referenceConfig() {
 
 int benchmarkThreadCount() {
 #ifdef _OPENMP
+#ifdef FLUID_SCHEDULING
+    omp_sched_t kind;
+    int chunk;
+    omp_get_schedule(&kind, &chunk);
+    // GCC may set the high bit for the monotonic modifier.
+    const unsigned base = static_cast<unsigned>(kind) & 0x7fffffffu;
+    const char* policy = base == omp_sched_static ? "static" :
+                         base == omp_sched_dynamic ? "dynamic" :
+                         base == omp_sched_guided ? "guided" :
+                         base == omp_sched_auto ? "auto" : "unknown";
+    std::cout << "Schedule: " << policy << " " << chunk
+              << " dynamic=" << omp_get_dynamic() << '\n';
+#endif
     int threads = 1;
     if (omp_get_max_threads() > 1) {
         #pragma omp parallel

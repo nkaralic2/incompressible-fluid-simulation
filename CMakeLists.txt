@@ -86,6 +86,14 @@ add_executable(fluid_sim
 target_include_directories(fluid_sim PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 set(SIM_TARGETS fluid_sim)
 
+option(FLUID_SCHEDULING "Use OMP_SCHEDULE for the OpenMP experiment" OFF)
+if(FLUID_SCHEDULING)
+    if(NOT FLUID_BENCHMARK_MODE STREQUAL "openmp" OR NOT CMAKE_BUILD_TYPE STREQUAL "Release")
+        message(FATAL_ERROR "Scheduling requires Release and FLUID_BENCHMARK_MODE=openmp")
+    endif()
+    target_compile_definitions(fluid_sim PRIVATE FLUID_SCHEDULING)
+endif()
+
 add_test(NAME fluid_sim_correctness COMMAND fluid_sim --test)
 
 if(BUILD_SFML_VIEWER)

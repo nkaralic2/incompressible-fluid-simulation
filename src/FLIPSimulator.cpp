@@ -6,6 +6,7 @@
  * disabled, the OpenMP directives are ignored and the stages run serially.
  */
 
+#include "LoopSchedule.hpp"
 #include "FLIPSimulator.hpp"
 #include "Benchmark.hpp"
 
@@ -421,7 +422,7 @@ void FLIPSimulator::updateCellTypes() {
 
     // Reset non-solid cells to AIR.
     if (shouldParallelizeGrid(NX, NY)) {
-        #pragma omp parallel for schedule(static)
+        #pragma omp parallel for FLUID_LOOP_SCHEDULE
         for (int j = 0; j < NY; ++j) {
             resetRow(j);
         }
@@ -580,7 +581,7 @@ void FLIPSimulator::applyGravity(float dt) {
     };
 
     if (shouldParallelizeGrid(NX, NY)) {
-        #pragma omp parallel for schedule(static)
+        #pragma omp parallel for FLUID_LOOP_SCHEDULE
         for (int j = 1; j < NY; ++j) {
             applyGravityRow(j);
         }
@@ -682,9 +683,9 @@ void FLIPSimulator::gridToParticle() {
     // Each particle reads the grid and writes only its own velocity.
     if (shouldParallelizeParticles(numParticles)) {
 #ifdef FLUID_DISABLE_SIMD
-        #pragma omp parallel for schedule(static)
+        #pragma omp parallel for FLUID_LOOP_SCHEDULE
 #else
-        #pragma omp parallel for simd schedule(static)
+        #pragma omp parallel for simd FLUID_LOOP_SCHEDULE
 #endif
         for (int i = 0; i < numParticles; ++i) {
             updateParticle(i);
@@ -754,9 +755,9 @@ void FLIPSimulator::updateParticlePositions(float dt) {
     // Each particle reads the grid and writes only itself.
     if (shouldParallelizeParticles(numParticles)) {
 #ifdef FLUID_DISABLE_SIMD
-        #pragma omp parallel for schedule(static)
+        #pragma omp parallel for FLUID_LOOP_SCHEDULE
 #else
-        #pragma omp parallel for simd schedule(static)
+        #pragma omp parallel for simd FLUID_LOOP_SCHEDULE
 #endif
         for (int k = 0; k < numParticles; ++k) {
             advectParticle(k);
