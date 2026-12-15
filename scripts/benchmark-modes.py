@@ -22,8 +22,12 @@ except ImportError:
 
 MODES = ("sequential", "simd", "openmp", "openmp-simd")
 CONTROL = ("prosj_x", "prosj_y", "kineticka_energija")
-PHASES = (("p2g", "P2G+mreza"), ("gravity", "Gravitacija"), ("pressure", "Pritisak"),
-          ("g2p", "G2P"), ("advection", "Advekcija"))
+PHASES = (
+    ("p2g", "P2G+mreza"),
+    ("gravity", "Gravitacija"),
+    ("pressure", "Pritisak"),
+    ("g2p", "G2P+advekcija"),
+)
 ROOT = Path(__file__).resolve().parents[1]
 
 
