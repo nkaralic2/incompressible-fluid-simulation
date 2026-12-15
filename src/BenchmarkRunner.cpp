@@ -50,18 +50,12 @@ Benchmark runBenchmarked(SimConfig& cfg) {
         auto tPress_end = Benchmark::now();
         timing.pressureSolve_ms = Benchmark::elapsedMs(tPress_start, tPress_end);
 
-        // G2P
+        // Fused G2P + RK2 advection
         auto tG2P_start = Benchmark::now();
-        sim.gridToParticle();
+        sim.gridToParticleAndAdvect(cfg.dt);
         auto tG2P_end = Benchmark::now();
         timing.gridToParticle_ms = Benchmark::elapsedMs(tG2P_start, tG2P_end);
-
-        // Advection + Collision
-        auto tAdv_start = Benchmark::now();
-        sim.updateParticlePositions(cfg.dt);
-        sim.handleCollisions();
-        auto tAdv_end = Benchmark::now();
-        timing.advection_ms = Benchmark::elapsedMs(tAdv_start, tAdv_end);
+        timing.advection_ms = 0.0;
 
         auto t1 = Benchmark::now();
         timing.total_ms = Benchmark::elapsedMs(t0, t1);
