@@ -145,6 +145,9 @@ public:
     /// STAGE 6: Advect particles using RK2 midpoint method.
     void updateParticlePositions(float dt);
 
+    /// STAGES 5+6 fused: G2P and RK2 advection in a single pass over particles.
+    void gridToParticleAndAdvect(float dt);
+
     /// STAGE 6: Handle particle-wall collisions.
     void handleCollisions();
 
