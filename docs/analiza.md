@@ -32,19 +32,21 @@ Postavka napajanja: Balanced (Windows Power mode), laptop na punjaču.
 
 ### Ponavljanje mjerenja
 
-Mjerenja su dobijena komandom `--compare`, iz korijena Git repozitorija:
+Mjerenja su dobijena skriptom `scripts/benchmark-modes.py`, pokrenutom iz korijena Git repozitorija:
 
 ```powershell
-./build/fluid_sim.exe --compare --machine R3 --cpu "AMD Ryzen 7 5800H" --sizes 64 128 256
+py -3 scripts\benchmark-modes.py --machine R3 --cpu "AMD Ryzen 7 5800H with Radeon Graphics" --sizes 64 128 256 --threads 4 --fixed-grid 128 --series 3 --repeats 5 --output output\bench-R3-velicine
 ```
 
-Komanda pokreće skriptu `scripts/benchmark-modes.py`, koja gradi četiri režima (`sequential`, `simd`, `openmp`, `openmp-simd`) svaki u zasebnom direktoriju, pokreće testove i mjeri tri mreže. Bez opcije `--sizes` mjeri se samo 128×128. Rezultati se spremaju u novi direktorij `output/compare-…` (putanja se može zadati opcijom `--output`):
+Potrebni su CMake, Ninja, C++17 kompajler (ovdje g++ 14.2.0), Python 3 i matplotlib (za graf). Skripta gradi četiri režima (`sequential`, `simd`, `openmp`, `openmp-simd`), svaki u zasebnom direktoriju, pokreće testove i mjeri tri veličine mreže. Opcije: `--threads 4` fiksira broj niti u OpenMP režimima, `--series 3` je broj serija, a `--repeats 5` broj ponavljanja po seriji. Za OpenMP režime se postavlja `OMP_DYNAMIC=FALSE`.
 
-- `summary.csv`: medijani tri serije, ubrzanje i skaliranje (tabela i graf u odjeljku 3)
+Rezultati se spremaju u direktorij zadan opcijom `--output`:
+
+- `summary.csv`: medijani tri serije, ubrzanje i raspon (tabela i graf u odjeljku 3)
 - `reference-all.csv`: jedan red po seriji, s rasponom ponavljanja
+- `ponavljanja.csv`: vremena svakog pojedinačnog ponavljanja
 - `faze.csv`: vrijeme i ubrzanje po fazama
-
-Skriptu je moguće pokrenuti i direktno: `py -3 scripts/benchmark-modes.py`. Za OpenMP režime se koristi `OMP_DYNAMIC=FALSE`.
+- `grid-scaling.png`: graf zavisnosti od veličine mreže (Slika 1)
 
 
 ## 3. Rezultati
