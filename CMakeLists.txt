@@ -86,6 +86,14 @@ add_executable(fluid_sim
 target_include_directories(fluid_sim PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 set(SIM_TARGETS fluid_sim)
 
+option(FLUID_AMDAHL_PROFILE "Collect exclusive scalar timings for the Amdahl experiment" OFF)
+if(FLUID_AMDAHL_PROFILE)
+    if(NOT FLUID_BENCHMARK_MODE STREQUAL "sequential")
+        message(FATAL_ERROR "FLUID_AMDAHL_PROFILE requires FLUID_BENCHMARK_MODE=sequential")
+    endif()
+    target_compile_definitions(fluid_sim PRIVATE FLUID_AMDAHL_PROFILE)
+endif()
+
 add_test(NAME fluid_sim_correctness COMMAND fluid_sim --test)
 
 if(BUILD_SFML_VIEWER)

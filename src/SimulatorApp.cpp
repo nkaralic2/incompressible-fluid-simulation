@@ -1,6 +1,7 @@
 #include "SimulatorApp.hpp"
 
 #include "BenchmarkRunner.hpp"
+#include "AmdahlProfile.hpp"
 #include "SimulatorTests.hpp"
 
 #include <filesystem>
@@ -19,6 +20,9 @@ int runSimulatorApp(int argc, char* argv[]) {
     bool referenceMode = false;
     std::string referenceCSV = "benchmarks/reference.csv";
     std::string referenceDetailsCSV;
+#ifdef FLUID_AMDAHL_PROFILE
+    std::string amdahlCSV;
+#endif
     std::string pressureStudyCSV;
     bool nxGiven = false, nyGiven = false;
     std::string versionLabel = "v0-naive";
@@ -41,6 +45,10 @@ int runSimulatorApp(int argc, char* argv[]) {
             referenceMode = true;
         } else if (arg == "--reference-csv" && i + 1 < argc) {
             referenceCSV = argv[++i];
+#ifdef FLUID_AMDAHL_PROFILE
+        } else if (arg == "--amdahl-profile" && i + 1 < argc) {
+            amdahlCSV = argv[++i];
+#endif
         } else if (arg == "--reference-details" && i + 1 < argc) {
             referenceDetailsCSV = argv[++i];
         } else if (arg == "--pressure-study" && i + 1 < argc) {
@@ -82,6 +90,9 @@ int runSimulatorApp(int argc, char* argv[]) {
                       << "  --timed             Run with per-step timing\n"
                       << "  --reference         Run reference benchmark (grid override with --nx and --ny)\n"
                       << "  --reference-csv FILE Write reference rows to FILE\n"
+#ifdef FLUID_AMDAHL_PROFILE
+                      << "  --amdahl-profile FILE Write exclusive scalar subphase timings\n"
+#endif
                       << "  --reference-details FILE Write repeat times and measure phases in separate runs\n"
                       << "  --pressure-study FILE Write the fixed-input Jacobi study to FILE\n"
                       << "  --version NAME      Label for the reference row (default: v0-naive)\n"
@@ -104,6 +115,15 @@ int runSimulatorApp(int argc, char* argv[]) {
             return 1;
         }
     }
+
+#ifdef FLUID_AMDAHL_PROFILE
+    if (!amdahlCSV.empty() && (!referenceMode || !referenceDetailsCSV.empty() || repeats != 1 ||
+            std::filesystem::weakly_canonical(std::filesystem::absolute(amdahlCSV)) ==
+            std::filesystem::weakly_canonical(std::filesystem::absolute(referenceCSV)))) {
+        std::cerr << "Use --amdahl-profile with --reference --repeats 1 and a separate output file.\n";
+        return 2;
+    }
+#endif
 
     std::string configError;
     if (!cfg.validate(configError)) {
@@ -133,7 +153,17 @@ int runSimulatorApp(int argc, char* argv[]) {
             std::cerr << "Invalid reference configuration: " << configError << std::endl;
             return 2;
         }
+#ifdef FLUID_AMDAHL_PROFILE
+        amdahl::Profile profile;
+        amdahl::Session profiling(amdahlCSV.empty() ? nullptr : &profile);
+#endif
         ReferenceResult result = runReferenceBenchmark(versionLabel, repeats, reference);
+#ifdef FLUID_AMDAHL_PROFILE
+        if (!amdahlCSV.empty() && !profile.write(amdahlCSV)) {
+            std::cerr << "Could not write Amdahl profile.\n";
+            return 3;
+        }
+#endif
         printReferenceResult(result);
         if (result.controlStable && !referenceDetailsCSV.empty()) {
             const auto phases = runReferenceBenchmark(versionLabel, repeats, reference, true);
