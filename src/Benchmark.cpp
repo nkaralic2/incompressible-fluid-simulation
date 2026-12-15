@@ -4,6 +4,7 @@
  */
 
 #include "Benchmark.hpp"
+#include "AmdahlProfile.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -239,8 +240,18 @@ ReferenceResult runReferenceBenchmark(const std::string& version, int repeats,
     ControlNumbers reference;
 
     for (int run = 0; run < repeats; ++run) {
+#ifdef FLUID_AMDAHL_PROFILE
+        const auto initStart = amdahl::active ? std::chrono::steady_clock::now()
+                                                : std::chrono::steady_clock::time_point{};
+#endif
         FLIPSimulator sim(cfg);
         sim.initialize();
+#ifdef FLUID_AMDAHL_PROFILE
+        if (amdahl::active) {
+            amdahl::active->initializationNs += std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::steady_clock::now() - initStart).count();
+        }
+#endif
         // Diagnostics do not affect the benchmark control values.
         sim.collectDiagnostics = false;
 

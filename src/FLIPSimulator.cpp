@@ -7,6 +7,7 @@
  */
 
 #include "FLIPSimulator.hpp"
+#include "AmdahlProfile.hpp"
 #include "Benchmark.hpp"
 
 #include <cmath>
@@ -29,17 +30,17 @@ namespace {
 
 namespace fs = std::filesystem;
 
-#ifdef _OPENMP
 // Grid sweeps need more work to amortize team startup than particle loops.
 constexpr std::size_t kMinParallelGridCells = 262144;
 constexpr int kMinParallelParticles = 4096;
-#endif
+
+[[maybe_unused]] bool gridParallelWork(int nx, int ny) {
+    return static_cast<std::size_t>(nx) * static_cast<std::size_t>(ny) >= kMinParallelGridCells;
+}
 
 bool shouldParallelizeGrid(int nx, int ny) {
 #ifdef _OPENMP
-    return static_cast<std::size_t>(nx) * static_cast<std::size_t>(ny) >=
-               kMinParallelGridCells &&
-           omp_get_max_threads() > 1;
+    return gridParallelWork(nx, ny) && omp_get_max_threads() > 1;
 #else
     (void)nx;
     (void)ny;
@@ -47,9 +48,13 @@ bool shouldParallelizeGrid(int nx, int ny) {
 #endif
 }
 
+[[maybe_unused]] bool particleParallelWork(int count) {
+    return count >= kMinParallelParticles;
+}
+
 bool shouldParallelizeParticles(int count) {
 #ifdef _OPENMP
-    return count >= kMinParallelParticles && omp_get_max_threads() > 1;
+    return particleParallelWork(count) && omp_get_max_threads() > 1;
 #else
     (void)count;
     return false;
@@ -310,6 +315,7 @@ void FLIPSimulator::stepImpl(float dt, Measure measure) {
 }
 
 void FLIPSimulator::step(float dt) {
+    AMDAHL_SCOPE(profile, step);
     stepImpl(dt, [](double StepTiming::*, auto phase) { phase(); });
 }
 
@@ -358,11 +364,13 @@ void FLIPSimulator::run() {
 // ============================================================================
 
 void FLIPSimulator::particleToGrid() {
+    AMDAHL_SCOPE(profile, p2gClear);
     std::fill(grid.u.begin(), grid.u.end(), 0.0f);
     std::fill(grid.uWeight.begin(), grid.uWeight.end(), 0.0f);
     std::fill(grid.v.begin(), grid.v.end(), 0.0f);
     std::fill(grid.vWeight.begin(), grid.vWeight.end(), 0.0f);
 
+    AMDAHL_NEXT(profile, p2gScatter);
     float* const u  = grid.u.data();
     float* const uW = grid.uWeight.data();
     float* const v  = grid.v.data();
@@ -384,6 +392,7 @@ void FLIPSimulator::particleToGrid() {
         v[sv.i11] += sv.w11 * p.vy;  vW[sv.i11] += sv.w11;
     }
 
+    AMDAHL_NEXT(profile, p2gNormalize);
 #ifndef FLUID_DISABLE_SIMD
     #pragma omp simd
 #endif
@@ -403,6 +412,7 @@ void FLIPSimulator::particleToGrid() {
 // ============================================================================
 
 void FLIPSimulator::updateCellTypes() {
+    AMDAHL_SCOPE(profile, cellSetup);
     const float invDx = grid.invDx;
     int NX = grid.NX;
     int NY = grid.NY;
@@ -420,6 +430,7 @@ void FLIPSimulator::updateCellTypes() {
     };
 
     // Reset non-solid cells to AIR.
+    AMDAHL_NEXT_ELIGIBLE(profile, cellReset, gridParallelWork(NX, NY));
     if (shouldParallelizeGrid(NX, NY)) {
         #pragma omp parallel for schedule(static)
         for (int j = 0; j < NY; ++j) {
@@ -431,6 +442,7 @@ void FLIPSimulator::updateCellTypes() {
         }
     }
 
+    AMDAHL_NEXT(profile, cellMark);
     // Mark cells containing particles as FLUID
     for (const auto& p : particles) {
         int ci = static_cast<int>(p.x * invDx);
@@ -454,6 +466,7 @@ void FLIPSimulator::updateCellTypes() {
 // susjeda (lijevo, desno, dolje, gore) s pocetka sloja.
 void FLIPSimulator::extrapolateFaces(std::vector<float>& f, const std::vector<float>& weight,
                                     int W, int H, int layers) {
+    AMDAHL_SCOPE(profile, extrapInit);
     const std::size_t n = f.size();
     auto& valid = extrapolationValid;
     auto& queued = extrapolationQueued;
@@ -471,6 +484,7 @@ void FLIPSimulator::extrapolateFaces(std::vector<float>& f, const std::vector<fl
 
     for (int layer = 0; layer < layers; ++layer) {
         // 1) kandidati = nevalidni susjedi lica sa granice
+        AMDAHL_NEXT(profile, extrapFrontier);
         cand.clear();
         for (const int k : front) {
             const int j = k / W;
@@ -483,6 +497,7 @@ void FLIPSimulator::extrapolateFaces(std::vector<float>& f, const std::vector<fl
         if (cand.empty()) break;
 
         // 2) prosjek validnih susjeda (nista se jos ne upisuje u valid)
+        AMDAHL_NEXT(profile, extrapAverage);
         vals.resize(cand.size());
 #ifndef FLUID_DISABLE_SIMD
         #pragma omp simd
@@ -500,6 +515,7 @@ void FLIPSimulator::extrapolateFaces(std::vector<float>& f, const std::vector<fl
             vals[c] = sum / static_cast<float>(count);   // count >= 1 po konstrukciji
         }
 
+        AMDAHL_NEXT(profile, extrapPublish);
         // 3) upis; nova lica postaju granica sljedeceg sloja
 #ifndef FLUID_DISABLE_SIMD
         #pragma omp simd
@@ -525,6 +541,7 @@ void FLIPSimulator::extrapolateVelocities() {
 // ============================================================================
 
 void FLIPSimulator::savePreviousVelocities() {
+    AMDAHL_SCOPE(profile, savePrevious);
     // Copy current grid velocities to "previous" buffers.
     // These are the post-P2G velocities BEFORE forces and pressure correction.
     // The FLIP update computes: delta = corrected - previous
@@ -537,6 +554,7 @@ void FLIPSimulator::savePreviousVelocities() {
 // ============================================================================
 
 void FLIPSimulator::applyGravity(float dt) {
+    AMDAHL_SCOPE(profile, gravityEdge);
     const int NX = grid.NX;
     const int NY = grid.NY;
     const float gravityStep = config.gravity * dt;
@@ -579,6 +597,7 @@ void FLIPSimulator::applyGravity(float dt) {
         }
     };
 
+    AMDAHL_NEXT_ELIGIBLE(profile, gravityInterior, gridParallelWork(NX, NY));
     if (shouldParallelizeGrid(NX, NY)) {
         #pragma omp parallel for schedule(static)
         for (int j = 1; j < NY; ++j) {
@@ -596,6 +615,7 @@ void FLIPSimulator::applyGravity(float dt) {
 // ============================================================================
 
 void FLIPSimulator::applyBoundaryConditions() {
+    AMDAHL_SCOPE(profile, walls);
     const int NX = grid.NX;
     const int NY = grid.NY;
 
@@ -653,6 +673,7 @@ void FLIPSimulator::solvePressure(float dt) {
 // ============================================================================
 
 void FLIPSimulator::gridToParticle() {
+    AMDAHL_SCOPE(profile, g2pSetup);
     const float alpha = config.flipAlpha;
     const float* const u     = grid.u.data();
     const float* const v     = grid.v.data();
@@ -680,6 +701,7 @@ void FLIPSimulator::gridToParticle() {
     };
 
     // Each particle reads the grid and writes only its own velocity.
+    AMDAHL_NEXT_ELIGIBLE(profile, g2pLoop, particleParallelWork(numParticles));
     if (shouldParallelizeParticles(numParticles)) {
 #ifdef FLUID_DISABLE_SIMD
         #pragma omp parallel for schedule(static)
@@ -716,6 +738,7 @@ float FLIPSimulator::interpolateV(float px, float py, const std::vector<float>& 
 // ============================================================================
 
 void FLIPSimulator::updateParticlePositions(float dt) {
+    AMDAHL_SCOPE(profile, advectSetup);
     // RK2 (midpoint) advekcija; interpolacija je inlinovana preko stencila.
     const float minX = config.cellSize() + config.particleRadius;
     const float maxX = config.domainWidth - config.cellSize() - config.particleRadius;
@@ -752,6 +775,7 @@ void FLIPSimulator::updateParticlePositions(float dt) {
     };
 
     // Each particle reads the grid and writes only itself.
+    AMDAHL_NEXT_ELIGIBLE(profile, advectLoop, particleParallelWork(numParticles));
     if (shouldParallelizeParticles(numParticles)) {
 #ifdef _OPENMP
 #ifdef FLUID_DISABLE_SIMD
@@ -782,6 +806,7 @@ void FLIPSimulator::updateParticlePositions(float dt) {
 // ============================================================================
 
 void FLIPSimulator::gridToParticleAndAdvect(float dt) {
+    AMDAHL_SCOPE(profile, fusedSetup);
     const float alpha = config.flipAlpha;
     const float minX = config.cellSize() + config.particleRadius;
     const float maxX = config.domainWidth - config.cellSize() - config.particleRadius;
@@ -832,6 +857,7 @@ void FLIPSimulator::gridToParticleAndAdvect(float dt) {
         }
     };
 
+    AMDAHL_NEXT_ELIGIBLE(profile, fusedLoop, particleParallelWork(numParticles));
 #ifdef _OPENMP
     if (shouldParallelizeParticles(numParticles)) {
 #ifdef FLUID_DISABLE_SIMD

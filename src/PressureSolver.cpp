@@ -29,6 +29,7 @@
  */
 
 #include "PressureSolver.hpp"
+#include "AmdahlProfile.hpp"
 
 #include <cmath>
 #include <algorithm>
@@ -41,17 +42,17 @@
 
 namespace {
 
-#ifdef _OPENMP
 constexpr std::size_t kMinParallelGridCells = 262144;
 // Jacobi synchronizes after every iteration, so it needs a larger active set.
 constexpr int kMinParallelPressureCells = 65536;
-#endif
+
+[[maybe_unused]] bool gridParallelWork(int nx, int ny) {
+    return static_cast<std::size_t>(nx) * static_cast<std::size_t>(ny) >= kMinParallelGridCells;
+}
 
 bool shouldParallelizeGrid(int nx, int ny) {
 #ifdef _OPENMP
-    return static_cast<std::size_t>(nx) * static_cast<std::size_t>(ny) >=
-               kMinParallelGridCells &&
-           omp_get_max_threads() > 1;
+    return gridParallelWork(nx, ny) && omp_get_max_threads() > 1;
 #else
     (void)nx;
     (void)ny;
@@ -59,9 +60,13 @@ bool shouldParallelizeGrid(int nx, int ny) {
 #endif
 }
 
+[[maybe_unused]] bool pressureParallelWork(int activeCells) {
+    return activeCells >= kMinParallelPressureCells;
+}
+
 bool shouldParallelizePressure(int activeCells) {
 #ifdef _OPENMP
-    return activeCells >= kMinParallelPressureCells && omp_get_max_threads() > 1;
+    return pressureParallelWork(activeCells) && omp_get_max_threads() > 1;
 #else
     (void)activeCells;
     return false;
@@ -89,6 +94,7 @@ PressureSolver::PressureSolver(int maxIter, float rho, float convergenceToleranc
 // ============================================================================
 
 void PressureSolver::computeDivergence(Grid& grid) const {
+    AMDAHL_SCOPE(profile, divergenceEdge);
     const int NX = grid.NX;
     const int NY = grid.NY;
     const float invDx = grid.invDx;
@@ -134,6 +140,7 @@ void PressureSolver::computeDivergence(Grid& grid) const {
         }
     };
 
+    AMDAHL_NEXT_ELIGIBLE(profile, divergenceInterior, gridParallelWork(NX, NY));
     if (shouldParallelizeGrid(NX, NY)) {
         #pragma omp parallel for schedule(static)
         for (int j = 1; j < NY - 1; ++j) {
@@ -151,6 +158,7 @@ void PressureSolver::computeDivergence(Grid& grid) const {
 // ============================================================================
 
 void PressureSolver::solve(Grid& grid, float dt) const {
+    AMDAHL_SCOPE(profile, pressureSetup);
     int NX = grid.NX;
     int NY = grid.NY;
     float dx = grid.dx;
@@ -170,6 +178,7 @@ void PressureSolver::solve(Grid& grid, float dt) const {
     residualRatio = 0.0f;
     lastConverged = false;
 
+    AMDAHL_NEXT(profile, pressureActive);
     fluidIdx.clear();
     rhs.clear();
     nNb.clear();
@@ -200,6 +209,7 @@ void PressureSolver::solve(Grid& grid, float dt) const {
     bool done = false;
     int itersDone = 0;
 
+    AMDAHL_NEXT(profile, jacobiControl);
     if (shouldParallelizePressure(count)) {
         // Keep one team for all Jacobi iterations to amortize team startup.
         #pragma omp parallel
@@ -262,6 +272,7 @@ void PressureSolver::solve(Grid& grid, float dt) const {
         float* pNew = pB;
 
         for (int iter = 0; iter < maxIterations; ++iter) {
+            AMDAHL_NEXT_ELIGIBLE(profile, jacobiUpdate, pressureParallelWork(count));
 #ifndef FLUID_DISABLE_SIMD
             #pragma omp simd
 #endif
@@ -271,10 +282,12 @@ void PressureSolver::solve(Grid& grid, float dt) const {
                 pNew[idx] = (sumP - rhs[k]) / nNb[k];
             }
 
+            AMDAHL_NEXT(profile, jacobiControl);
             const bool doCheck = ((iter + 1) % checkEvery == 0) || (iter + 1 == maxIterations);
 
             if (doCheck) {
                 maxDelta = 0.0f; maxP = 0.0f; maxRes = 0.0f; maxRhs = 0.0f;
+                AMDAHL_NEXT_ELIGIBLE(profile, jacobiResidual, pressureParallelWork(count));
 #ifndef FLUID_DISABLE_SIMD
                 #pragma omp simd reduction(max:maxDelta,maxP,maxRes,maxRhs)
 #endif
@@ -288,6 +301,7 @@ void PressureSolver::solve(Grid& grid, float dt) const {
                     maxRhs = std::max(maxRhs, std::fabs(rhs[k]));
                 }
 
+                AMDAHL_NEXT(profile, jacobiControl);
                 lastPressureDelta = maxDelta;
                 lastResidual = maxRes;
                 residualRatio = initialResidual > 0.0f ? lastResidual / initialResidual : 0.0f;
@@ -307,6 +321,8 @@ void PressureSolver::solve(Grid& grid, float dt) const {
     lastConverged = done;
     float* pResult = (itersDone % 2 == 1) ? pB : pA;
 
+    AMDAHL_PRESSURE(count, itersDone, checkEvery, pressureParallelWork(count));
+    AMDAHL_NEXT(profile, pressureCopy);
     std::copy(pResult, pResult + grid.pressure.size(), grid.pressure.begin());
     applyPressureGradient(grid, dt);
 }
@@ -316,6 +332,7 @@ void PressureSolver::solve(Grid& grid, float dt) const {
 // ============================================================================
 
 void PressureSolver::applyPressureGradient(Grid& grid, float dt) const {
+    AMDAHL_SCOPE(profile, gradientEdge);
     const int NX = grid.NX;
     const int NY = grid.NY;
     const float dx = grid.dx;
@@ -394,6 +411,7 @@ void PressureSolver::applyPressureGradient(Grid& grid, float dt) const {
         }
     };
 
+    AMDAHL_NEXT_ELIGIBLE(profile, gradientInterior, gridParallelWork(NX, NY));
     if (shouldParallelizeGrid(NX, NY)) {
         #pragma omp parallel for schedule(static)
         for (int j = 2; j < NY - 2; ++j) {
@@ -405,6 +423,7 @@ void PressureSolver::applyPressureGradient(Grid& grid, float dt) const {
         }
     }
 
+    AMDAHL_NEXT(profile, gradientEdge);
     for (int i = 1; i < NX - 1; ++i) {
         if (NY > 1) correctVFace(i, 1);
         if (NY > 2) correctVFace(i, NY - 1);
@@ -438,6 +457,7 @@ void PressureSolver::applyPressureGradient(Grid& grid, float dt) const {
         }
     };
 
+    AMDAHL_NEXT_ELIGIBLE(profile, gradientInterior, gridParallelWork(NX, NY));
     if (shouldParallelizeGrid(NX, NY)) {
         #pragma omp parallel for schedule(static)
         for (int j = 2; j < NY - 1; ++j) {
