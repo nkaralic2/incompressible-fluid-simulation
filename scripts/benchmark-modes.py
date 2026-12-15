@@ -93,8 +93,14 @@ def summarize_phases(repeats, summary):
         baseline = timings[mode["mreza"], "sequential", "1"]
         for phase, _ in PHASES:
             elapsed = timings[key][phase]
-            values[f"{phase}_ms_po_koraku"] = f"{elapsed:.6f}"
-            values[f"{phase}_ubrzanje_prema_sekvencijalnom"] = f"{baseline[phase]/elapsed:.4f}"
+            if elapsed > 0 and baseline[phase] > 0:
+                values[f"{phase}_ms_po_koraku"] = f"{elapsed:.6f}"
+                values[f"{phase}_ubrzanje_prema_sekvencijalnom"] = (
+                    f"{baseline[phase]/elapsed:.4f}"
+                )
+            else:
+                values[f"{phase}_ms_po_koraku"] = ""
+                values[f"{phase}_ubrzanje_prema_sekvencijalnom"] = ""
         result.append(values)
     return result
 
@@ -110,13 +116,17 @@ def print_phase_summary(phase_summary):
                 continue
             cells = []
             for phase, _ in PHASES:
-                elapsed = float(row[f"{phase}_ms_po_koraku"])
-                speedup = float(row[f"{phase}_ubrzanje_prema_sekvencijalnom"])
-                cells.append(f"{elapsed:.3f}/{speedup:.2f}x")
+                elapsed = row[f"{phase}_ms_po_koraku"]
+                speedup = row[f"{phase}_ubrzanje_prema_sekvencijalnom"]
+                if elapsed and speedup:
+                    cells.append(f"{float(elapsed):.3f}/{float(speedup):.2f}x")
+                else:
+                    cells.append("nije mjereno")
             formatted = " ".join(f"{cell:>13}" for cell in cells)
             print(f'{row["varijanta"]:<13} {row["niti"]:>4} {formatted}')
     print("P2G+mreza ukljucuje oznacavanje celija, ekstrapolaciju i snimanje brzina.")
     print("Faze su mjerene u odvojenim prolazima s istim ulazom i provjerenim kontrolama.")
+    print("Advekcija spojena s G2P nije zasebno mjerena.")
 
 
 def print_summary(summary, rows):
@@ -165,13 +175,18 @@ def plot_fixed_particle_scaling(summary, rows, output, grid_name):
 
     particle_count = next(iter(particle_counts))
     grid_summary = [row for row in summary if row["mreza"] == grid_name]
-    modes = ("openmp", "openmp-simd")
+    modes = ("openmp", "openmp-simd", "sequential")
 
     fig, (time_axis, speedup_axis) = plt.subplots(
         2, 1, figsize=(9, 8), sharex=True,
         gridspec_kw={"height_ratios": [2, 1]}
     )
-    colors = {"openmp": "#2878b5", "openmp-simd": "#d62728"}
+    colors = {
+        "sequential": "#2ca02c",
+        "openmp": "#2878b5",
+        "openmp-simd": "#d62728",
+    }
+    markers = {"sequential": "D", "openmp": "o", "openmp-simd": "o"}
 
     analysis = []
     for mode in modes:
@@ -184,9 +199,9 @@ def plot_fixed_particle_scaling(summary, rows, output, grid_name):
         elapsed = [float(row["medijan_ms_po_koraku"]) for row in mode_rows]
         speedup = [float(row["skaliranje_prema_istoj_varijanti_1t"]) for row in mode_rows]
 
-        time_axis.plot(threads, elapsed, marker="o", linewidth=2,
+        time_axis.plot(threads, elapsed, marker=markers[mode], linewidth=2,
                        color=colors[mode], label=mode)
-        speedup_axis.plot(threads, speedup, marker="o", linewidth=2,
+        speedup_axis.plot(threads, speedup, marker=markers[mode], linewidth=2,
                           color=colors[mode], label=mode)
 
         best = max(range(len(mode_rows)), key=lambda i: speedup[i])
@@ -367,10 +382,18 @@ def main():
                 if [int(detail["ponavljanje"]) for detail in details] != list(range(1, args.repeats + 1)):
                     raise RuntimeError(f"{stem} did not report all repeat times")
                 for detail in details:
-                    measurements = (float(detail[field]) for field in (
-                        "ukupno_ms", "ms_po_koraku", *(f"{phase}_ms_po_koraku" for phase, _ in PHASES),
-                    ))
-                    if any(not isfinite(value) or value <= 0 for value in measurements):
+                    totals = (float(detail[field]) for field in ("ukupno_ms", "ms_po_koraku"))
+                    phase_times = {
+                        phase: float(detail[f"{phase}_ms_po_koraku"])
+                        for phase, _ in PHASES
+                    }
+                    if any(not isfinite(value) or value <= 0 for value in totals):
+                        raise RuntimeError(f"{stem} reported an invalid timing")
+                    if any(
+                        not isfinite(value) or value < 0
+                        or (value == 0 and phase != "advection")
+                        for phase, value in phase_times.items()
+                    ):
                         raise RuntimeError(f"{stem} reported an invalid timing")
                     repeat_rows.append(dict(**context, mreza=row["mreza"], varijanta=mode,
                                             niti=row["broj_niti"], koraka=row["koraka"], **detail))
