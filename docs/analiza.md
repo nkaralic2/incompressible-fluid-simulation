@@ -27,7 +27,25 @@ Za svaku konfiguraciju provedene su tri serije od po pet ponavljanja, uz promjen
 
 ### Okruženje
 
-Računar R3 (AMD Ryzen 7 5800H, Windows 11), g++ 14.2.0 (MinGW-Builds), `RelWithDebInfo`, commit `42b858c2` (build s lokalnim izmjenama).
+Računar R3 (AMD Ryzen 7 5800H, Windows 11), g++ 14.2.0 (MinGW-Builds), `RelWithDebInfo`, commit `42b858c2` (build s lokalnim izmjenama). 
+Postavka napajanja: Balanced (Windows Power mode), laptop na punjaču.
+
+### Ponavljanje mjerenja
+
+Mjerenja su dobijena komandom `--compare`, iz korijena Git repozitorija:
+
+```powershell
+./build/fluid_sim.exe --compare --machine R3 --cpu "AMD Ryzen 7 5800H" --sizes 64 128 256
+```
+
+Komanda pokreće skriptu `scripts/benchmark-modes.py`, koja gradi četiri režima (`sequential`, `simd`, `openmp`, `openmp-simd`) svaki u zasebnom direktoriju, pokreće testove i mjeri tri mreže. Bez opcije `--sizes` mjeri se samo 128×128. Rezultati se spremaju u novi direktorij `output/compare-…` (putanja se može zadati opcijom `--output`):
+
+- `summary.csv`: medijani tri serije, ubrzanje i skaliranje (tabela i graf u odjeljku 3)
+- `reference-all.csv`: jedan red po seriji, s rasponom ponavljanja
+- `faze.csv`: vrijeme i ubrzanje po fazama
+
+Skriptu je moguće pokrenuti i direktno: `py -3 scripts/benchmark-modes.py`. Za OpenMP režime se koristi `OMP_DYNAMIC=FALSE`.
+
 
 ## 3. Rezultati
 
@@ -73,7 +91,7 @@ Broj ćelija raste 16 puta (sa 4 096 na 65 536). Vrijeme sekvencijalnog režima 
 
 ### Mala mreža (64×64)
 
-Nema mjerljivog dobitka. Ubrzanja su 0.94x–1.01x, a rasponi serija (npr. 0.680–0.784 za `openmp`) pokrivaju razlike između režima. Po fazama se ni advekcija ne ubrzava (0.99x), dok je na 128×128 ubrzana 2.37x. Posao po koraku je premalen da bi pokrio trošak niti i sinhronizacije, a moguć uzrok su i pragovi u simulatoru koji određuju koje faze koriste OpenMP tim. Ova mjerenja ta dva razloga ne razdvajaju.
+Nema mjerljivog dobitka. Ubrzanja su 0.94x–1.01x, a rasponi serija (npr. 0.680–0.784 za `openmp`) pokrivaju razlike između režima. Mreža 64×64 ima 3 225 čestica, što je ispod praga od 4 096 čestica za paralelizaciju petlji nad česticama, pa se korak vjerovatno izvršava sekvencijalno. To se slaže s fazama: ni advekcija nije ubrzana (0.99x), dok je na 128×128 (13 137 čestica) ubrzana 2.37x. Vrijednost praga treba potvrditi u izvornom kodu.
 
 ### Skaliranje s veličinom mreže
 
@@ -81,7 +99,7 @@ Nema mjerljivog dobitka. Ubrzanja su 0.94x–1.01x, a rasponi serija (npr. 0.680
 
 ### Efikasnost i Amdahlov zakon
 
-S 4 niti idealno ubrzanje je 4x, a postignuto je 1.75–1.83x, tj. efikasnost oko 44–46%. Fazna analiza pokazuje zašto. Na 256×256 advekcija čini oko 61% sekvencijalnog vremena i ubrzava se oko 2.6x, a G2P (oko 10%) 2.0x (`openmp`), odnosno 2.6x (`openmp-simd`). P2G, gravitacija i projekcija pritiska ostaju na oko 1.0x, a zajedno su oko 29% sekvencijalnog vremena (3.83 od 13.17 ms).
+S 4 niti idealno ubrzanje je 4x, a postignuto je 1.75–1.83x, tj. efikasnost oko 44–46%. Fazna analiza pokazuje zašto. Na 256×256 advekcija čini oko 61% sekvencijalnog vremena i ubrzava se oko 2.6x, a G2P (oko 10%) 2.0x (`openmp`), odnosno 2.6x (`openmp-simd`). P2G, gravitacija i projekcija pritiska ostaju na oko 1.0x, a zajedno su oko 29% sekvencijalnog vremena (3.83 od 13.17 ms).Prema dokumentaciji simulatora, prag za mrežne petlje je 262 144 ćelije, a za Jacobi 65 536 aktivnih ćelija. Mreža 256×256 ima ukupno 65 536 ćelija, pa ne prelazi te pragove. To objašnjava zašto fazni podaci pokazuju paralelizam samo u fazama nad česticama (G2P i advekcija).
 
 Kad bi se preostalih 71% savršeno ubrzalo 4x, ukupno ubrzanje bi bilo 13.17 / (3.83 + 9.38/4) ≈ 2.1x. Stvarnih 1.75–1.83x je ispod toga jer ni advekcija ni G2P ne dostižu 4x (mogući razlog je memorijska propusnost, što ovi podaci ne dokazuju). Vrijednosti 29% i 2.1x su računate iz faznih vremena, a nisu direktno izmjerene.
 
