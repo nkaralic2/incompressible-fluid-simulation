@@ -22,6 +22,13 @@
 #include <stdexcept>
 #include <filesystem>
 
+#if defined(__AVX2__) && !defined(FLUID_DISABLE_SIMD)
+#include <immintrin.h>
+#define FLUID_HAS_AVX2_G2P 1
+#else
+#define FLUID_HAS_AVX2_G2P 0
+#endif
+
 #ifdef _OPENMP
 #include <omp.h>
 #endif
@@ -33,6 +40,24 @@ namespace fs = std::filesystem;
 // Grid sweeps need more work to amortize team startup than particle loops.
 constexpr std::size_t kMinParallelGridCells = 262144;
 constexpr int kMinParallelParticles = 4096;
+
+#if FLUID_HAS_AVX2_G2P
+inline void avx2NormalizeFields(float* field, const float* weights, int count) {
+    int i = 0;
+    const __m256 zero = _mm256_setzero_ps();
+    for (; i + 8 <= count; i += 8) {
+        __m256 value = _mm256_loadu_ps(field + i);
+        __m256 weight = _mm256_loadu_ps(weights + i);
+        __m256 divided = _mm256_div_ps(value, weight);
+        __m256 keep = _mm256_cmp_ps(weight, zero, _CMP_GT_OQ);
+        __m256 result = _mm256_blendv_ps(zero, divided, keep);
+        _mm256_storeu_ps(field + i, result);
+    }
+    for (; i < count; ++i) {
+        field[i] = weights[i] > 0.0f ? field[i] / weights[i] : 0.0f;
+    }
+}
+#endif
 
 [[maybe_unused]] bool gridParallelWork(int nx, int ny) {
     return static_cast<std::size_t>(nx) * static_cast<std::size_t>(ny) >= kMinParallelGridCells;
@@ -393,6 +418,10 @@ void FLIPSimulator::particleToGrid() {
     }
 
     AMDAHL_NEXT(profile, p2gNormalize);
+#if FLUID_HAS_AVX2_G2P
+    avx2NormalizeFields(u, uW, grid.uSize());
+    avx2NormalizeFields(v, vW, grid.vSize());
+#else
 #ifndef FLUID_DISABLE_SIMD
     #pragma omp simd
 #endif
@@ -405,6 +434,7 @@ void FLIPSimulator::particleToGrid() {
     for (int idx = 0; idx < grid.vSize(); ++idx) {
         if (vW[idx] > 0.0f) v[idx] /= vW[idx]; else v[idx] = 0.0f;
     }
+#endif
 }
 
 // ============================================================================
@@ -823,7 +853,6 @@ void FLIPSimulator::gridToParticleAndAdvect(float dt) {
     auto process = [&](int k) {
         Particle& p = particles[k];
 
-        // G2P (isti izrazi kao u gridToParticle)
         const Stencil su = makeUStencil(grid, p.x, p.y);
         const Stencil sv = makeVStencil(grid, p.x, p.y);
         const float picVx  = sampleField(u,     su);
