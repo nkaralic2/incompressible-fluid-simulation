@@ -130,7 +130,19 @@ foreach(sim_target ${SIM_TARGETS})
         target_compile_options(${sim_target} PRIVATE -O3 -march=native -ffp-contract=off)
     endif()
     if(FLUID_BENCHMARK_MODE STREQUAL "simd")
-        target_compile_options(${sim_target} PRIVATE -fopenmp-simd)
+        target_compile_options(${sim_target} PRIVATE
+            -fopenmp-simd
+            -mavx2
+            -fno-tree-loop-vectorize
+            -fno-tree-slp-vectorize
+        )
+    elseif(FLUID_BENCHMARK_MODE STREQUAL "openmp-simd")
+        target_compile_options(${sim_target} PRIVATE
+            -fopenmp-simd
+            -mavx2
+            -fno-tree-loop-vectorize
+            -fno-tree-slp-vectorize
+        )
     elseif(FLUID_BENCHMARK_MODE MATCHES "^(sequential|openmp)$")
         target_compile_definitions(${sim_target} PRIVATE FLUID_DISABLE_SIMD)
         if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")

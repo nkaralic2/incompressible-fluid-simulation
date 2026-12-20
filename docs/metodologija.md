@@ -11,9 +11,9 @@ Zadani build `RelWithDebInfo` s GCC-om koristi `-O2 -g -DNDEBUG -fno-omit-frame-
 | `FLUID_BENCHMARK_MODE` | Niti | Vektorizacija |
 |---|---|---|
 | `sequential` | Jedna | SIMD direktive i automatska vektorizacija isključene |
-| `simd` | Jedna | `-fopenmp-simd` i automatska vektorizacija |
+| `simd` | Jedna | `-fopenmp-simd`, AVX2 P2G normalizacija, eksplicitne SIMD petlje i automatska vektorizacija isključena |
 | `openmp` | `OMP_NUM_THREADS` | SIMD direktive i automatska vektorizacija isključene |
-| `openmp-simd` | `OMP_NUM_THREADS` | OpenMP, SIMD direktive i automatska vektorizacija |
+| `openmp-simd` | `OMP_NUM_THREADS` | OpenMP, AVX2 P2G normalizacija i eksplicitne SIMD direktive, automatska vektorizacija isključena |
 
 Prazan `FLUID_BENCHMARK_MODE` ostavlja redovne opcije `USE_OPENMP`, `USE_NATIVE` i `USE_GPROF`, koje su podrazumijevano isključene. [CMake konfiguracija](../CMakeLists.txt)
 

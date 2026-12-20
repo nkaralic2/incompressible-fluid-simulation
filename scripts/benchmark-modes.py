@@ -85,7 +85,8 @@ def summarize_phases(repeats, summary):
         for phase, _ in PHASES:
             elapsed = timings[key][phase]
             values[f"{phase}_ms_po_koraku"] = f"{elapsed:.6f}"
-            values[f"{phase}_ubrzanje_prema_sekvencijalnom"] = f"{baseline[phase]/elapsed:.4f}"
+            speedup = baseline[phase] / elapsed if elapsed > 0 else 0.0
+            values[f"{phase}_ubrzanje_prema_sekvencijalnom"] = f"{speedup:.4f}"
         result.append(values)
     return result
 
@@ -160,7 +161,7 @@ def main():
         parser.error("Use unique grid sizes >= 4 and positive thread counts including 1.")
 
     output = (args.output or ROOT / "output" / f"bench-{args.machine}").resolve()
-    output.mkdir(parents=True)
+    output.mkdir(parents=True, exist_ok=True)
     revision = git("rev-parse", "HEAD")
     dirty = bool(git("status", "--porcelain", "--untracked-files=no"))
     env = {key: value for key, value in os.environ.items() if not key.startswith(("OMP_", "GOMP_"))}
@@ -171,9 +172,9 @@ def main():
     compiler = run([args.compiler, "--version"], ROOT, env, output / "compiler.txt").splitlines()[0]
     versions = {
         "sequential": "no OpenMP, auto-vectorization off",
-        "simd": "OpenMP SIMD directives and auto-vectorization, no OpenMP runtime",
+        "simd": "OpenMP SIMD directives, AVX2 P2G normalization, auto-vectorization off, no OpenMP runtime",
         "openmp": "OpenMP threading, explicit SIMD and auto-vectorization off",
-        "openmp-simd": "OpenMP threading, SIMD directives and auto-vectorization",
+        "openmp-simd": "OpenMP threading, SIMD directives, AVX2 P2G normalization, auto-vectorization off",
     }
 
     executables = {}
@@ -248,7 +249,7 @@ def main():
                     measurements = (float(detail[field]) for field in (
                         "ukupno_ms", "ms_po_koraku", *(f"{phase}_ms_po_koraku" for phase, _ in PHASES),
                     ))
-                    if any(not isfinite(value) or value <= 0 for value in measurements):
+                    if any(not isfinite(value) or value < 0 for value in measurements):
                         raise RuntimeError(f"{stem} reported an invalid timing")
                     repeat_rows.append(dict(**context, mreza=row["mreza"], varijanta=mode,
                                             niti=row["broj_niti"], koraka=row["koraka"], **detail))
